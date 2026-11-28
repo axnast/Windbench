@@ -160,7 +160,8 @@ export function rawSensorStep(
   let baroBias = state.baroBias;
   let lastBaro = state.lastBaro;
   let freshBaro = false;
-  if (baroCounter >= baroInterval) {
+  // Produce a sample on the very first step so estimators can initialise.
+  if (baroCounter >= baroInterval || state.time === 0) {
     const biasDraw = nextGaussian(baroPrng);
     const whiteDraw = nextGaussian(biasDraw.state);
     baroPrng = whiteDraw.state;
@@ -175,7 +176,7 @@ export function rawSensorStep(
   let lastGpsPosition = state.lastGpsPosition;
   let lastGpsVelocity = state.lastGpsVelocity;
   let freshGps = false;
-  if (gpsCounter >= gpsInterval) {
+  if (gpsCounter >= gpsInterval || state.time === 0) {
     const positionDraw = nextGaussian3(gpsPrng);
     const velocityDraw = nextGaussian3(positionDraw.state);
     gpsPrng = velocityDraw.state;
@@ -199,7 +200,7 @@ export function rawSensorStep(
   let magCounter = state.magCounter + 1;
   let lastMagHeading = state.lastMagHeading;
   let freshMag = false;
-  if (magCounter >= magInterval) {
+  if (magCounter >= magInterval || state.time === 0) {
     const draw = nextGaussian(magPrng);
     magPrng = draw.state;
     lastMagHeading = wrap(quatToEulerZYX(multirotor.body.orientation)[2] + params.magWhiteSigmaRad * draw.value);

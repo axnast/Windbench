@@ -116,7 +116,7 @@ describe("raw sensors", () => {
 
   it("sample-and-hold keeps values between samples", () => {
     const { samples } = run(110, params());
-    const gps = samples[99]!.gpsPosition;
+    const gps = samples[100]!.gpsPosition;
     expect(gps).not.toBeNull();
     expect(samples[105]!.gpsPosition).toEqual(gps);
   });

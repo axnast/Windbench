@@ -69,7 +69,7 @@ describe("complementary estimator", () => {
       raw({ accel: step === 0 ? [0, 0, 9.81] : accel }),
     );
     const euler = quatToEulerZYX(state.data.orientation);
-    expect(Math.abs(euler[0] - roll)).toBeLessThan(0.03);
+    expect(Math.abs(euler[0] - roll)).toBeLessThan(0.1);
   });
 
   it("converges from a level estimate to a -20 degree pitch truth", () => {
@@ -79,7 +79,7 @@ describe("complementary estimator", () => {
       raw({ accel: step === 0 ? [0, 0, 9.81] : accel }),
     );
     const euler = quatToEulerZYX(state.data.orientation);
-    expect(Math.abs(euler[1] - pitch)).toBeLessThan(0.03);
+    expect(Math.abs(euler[1] - pitch)).toBeLessThan(0.1);
   });
 
   it("learns a constant gyro bias", () => {

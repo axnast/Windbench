@@ -136,7 +136,7 @@ export type EstimatorParams = ComplementaryParams | EskfParams;
 
 export const COMPLEMENTARY_DEFAULTS: ComplementaryParams = {
   kind: "complementary",
-  accelKp: 2,
+  accelKp: 0.3,
   accelKi: 0.05,
   magKp: 0.4,
   baroKp: 0.05,
