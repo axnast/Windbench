@@ -7,6 +7,12 @@ Windbench: a deterministic test bench for multirotor flight control in wind: sim
 *Why the name:* it is a bench for testing flight controllers against wind.
 Formerly **multirotor-sim**.
 
+> **v1.1:** opt-in raw sensors with complementary/ES-EKF estimation, a faster
+> hash-identical core loop, shareable URLs, a 50 Hz spectrum panel and Gamepad
+> RC input. Sensing stays Off by default; the v1.0 evidence is unchanged. See
+> [docs/estimation.md](docs/estimation.md), [docs/viewer.md](docs/viewer.md) and
+> [docs/perf.md](docs/perf.md).
+
 > **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
 > M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
 > The core is pure, deterministic TypeScript. `npm test` runs the fast suite
@@ -38,6 +44,11 @@ Formerly **multirotor-sim**.
       reproduction guide, airframe JSON with simulate/tune CLI; **no second
       tuning attempt** was run
 - [ ] **Polish:** add `docs/demo.gif` (maintainer-supplied asset)
+- [x] **v1.1 — Foundation:** hash-identical hot-loop speed-up, raw sensors +
+      complementary/ES-EKF estimation, shareable URLs, frequency plots, Gamepad
+      input, calibration dataset schema
+- [ ] **v1.2 — Wind & rejection:** Dryden turbulence, layered wind/rotor/ground
+      effects, disturbance observer / INDI
 
 ## Install (development)
 

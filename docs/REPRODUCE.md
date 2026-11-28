@@ -84,3 +84,13 @@ not committed; there is no hardware/ESC/motor-current model, no actuator
 latency in the nominal plant, and no hardware validation. See
 [tuning.md](tuning.md) for the pre-registered protocol, all deviations and the
 honest limitations attached to every claim.
+
+## v1.1 commands
+
+```bash
+npm run bench:hotloop        # deterministic single-thread throughput (median of 5)
+npm run report:estimator     # dev-seed estimator comparison, no held-out seeds
+npm run validate:calibration # calibration metadata and SHA-256 checks
+```
+
+All three are diagnostics. None changes tuned gains or frozen evidence.
