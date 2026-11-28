@@ -1,0 +1,15 @@
+{
+  "id": "motor-2212-static",
+  "type": "thrust_stand",
+  "motorId": "motor-2212",
+  "propId": "prop-1045",
+  "collectedAt": "2026-11-28T00:00:00Z",
+  "units": "SI",
+  "frames": "ENU/FLU",
+  "sampleRateHz": null,
+  "instruments": [],
+  "files": [],
+  "license": "CC-BY-4.0",
+  "gaps": ["sampleRateHz", "instruments", "files", "thrust", "torque", "rpm", "voltage", "current", "temperatureC"],
+  "notes": "Placeholder record. A static thrust/torque sweep has not been taken yet."
+}

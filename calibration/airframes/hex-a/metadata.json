@@ -1,0 +1,15 @@
+{
+  "id": "hex-a",
+  "type": "mass_inertia",
+  "airframeId": "hex-a",
+  "collectedAt": "2026-11-28T00:00:00Z",
+  "units": "SI",
+  "frames": "ENU/FLU",
+  "mass": null,
+  "com": null,
+  "inertia": null,
+  "method": null,
+  "license": "CC-BY-4.0",
+  "gaps": ["mass", "com", "inertia", "method"],
+  "notes": "Placeholder record awaiting bench measurement. No value here is measured."
+}

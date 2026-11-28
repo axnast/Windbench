@@ -1,0 +1,13 @@
+{
+  "id": "initial-flight",
+  "type": "flight_log",
+  "airframeId": "hex-a",
+  "collectedAt": "2026-11-28T00:00:00Z",
+  "units": "SI",
+  "frames": "ENU/FLU",
+  "sensorRatesHz": null,
+  "files": [],
+  "license": "CC-BY-4.0",
+  "gaps": ["sensorRatesHz", "files", "imu", "barometer", "gps", "magnetometer", "actuatorCommands"],
+  "notes": "Placeholder record. No flight log has been collected yet."
+}

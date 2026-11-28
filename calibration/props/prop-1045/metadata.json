@@ -1,0 +1,14 @@
+{
+  "id": "motor-2212-step",
+  "type": "motor_step",
+  "motorId": "motor-2212",
+  "propId": "prop-1045",
+  "collectedAt": "2026-11-28T00:00:00Z",
+  "units": "SI",
+  "commandStep": null,
+  "sampleRateHz": null,
+  "files": [],
+  "license": "CC-BY-4.0",
+  "gaps": ["commandStep", "sampleRateHz", "files", "rpm", "thrust", "voltage", "current", "temperatureC"],
+  "notes": "Placeholder record. No step-response data has been captured."
+}
