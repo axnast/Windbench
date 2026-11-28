@@ -181,9 +181,17 @@ export interface EskfData {
   readonly resetCount: number;
 }
 
-export type EstimatorState =
-  | { readonly kind: "complementary"; readonly data: ComplementaryData }
-  | { readonly kind: "eskf"; readonly data: EskfData };
+export type ComplementaryState = {
+  readonly kind: "complementary";
+  readonly data: ComplementaryData;
+};
+
+export type EskfState = {
+  readonly kind: "eskf";
+  readonly data: EskfData;
+};
+
+export type EstimatorState = ComplementaryState | EskfState;
 
 export interface EstimatorDiagnostics {
   readonly kind: "complementary" | "eskf";
