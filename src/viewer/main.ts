@@ -50,6 +50,11 @@ import {
   isKiSlider,
   type ParamKey,
 } from "./ui/paramSpecs";
+import {
+  CUSTOM_PRESET_ID,
+  presetParams,
+  type PresetId,
+} from "./ui/presets";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (app === null) {
@@ -57,7 +62,8 @@ if (app === null) {
 }
 
 const config = makeHex({ groundPlane: true });
-let params: ControllerParams = defaultControllerParams(config);
+const presetBase = defaultControllerParams(config);
+let params: ControllerParams = presetBase;
 let plant: SimulationPlant = { config, params };
 let settings: ViewerDisturbanceSettings = DEFAULT_VIEWER_DISTURBANCE;
 let state = createSimulation(
@@ -87,6 +93,17 @@ let showAxes = true;
 let lastTime = performance.now();
 let lastStatusTime = 0;
 let lastPlotsTime = 0;
+
+/** Shared live gain-change path; presets and sliders differ only in rescaling. */
+function applyParams(next: ControllerParams, rescale: boolean): void {
+  const oldParams = params;
+  if (rescale) {
+    state = { ...state, controller: rescaleIntegrals(state.controller, oldParams, next) };
+  }
+  params = next;
+  plant = { config, params };
+  controls.setParams(params);
+}
 
 const controls: ControlsView = createControls(app, params, {
   onMission(mission): void {
@@ -158,22 +175,18 @@ const controls: ControlsView = createControls(app, params, {
     viewer.scene.add(trail.line);
   },
   onSlider(id: ParamKey, value): void {
-    const oldParams = params;
-    const next = applyParamValue(oldParams, id, value);
-    if (isKiSlider(id)) {
-      // Keep ki·integral constant so the live change is bumpless.
-      state = { ...state, controller: rescaleIntegrals(state.controller, oldParams, next) };
-    }
-    params = next;
-    plant = { config, params };
-    controls.setParams(params);
+    const next = applyParamValue(params, id, value);
+    // Keep ki·integral constant so the live change is bumpless.
+    applyParams(next, isKiSlider(id));
+    controls.setPreset(CUSTOM_PRESET_ID);
+  },
+  onPreset(id: PresetId): void {
+    applyParams(presetParams(presetBase, id), true);
+    controls.setPreset(id);
   },
   onResetGains(): void {
-    const oldParams = params;
-    params = defaultControllerParams(config);
-    state = { ...state, controller: rescaleIntegrals(state.controller, oldParams, params) };
-    plant = { config, params };
-    controls.setParams(params);
+    applyParams(presetBase, true);
+    controls.setPreset("m3-default");
   },
   onDisturbance(next): void {
     settings = next;

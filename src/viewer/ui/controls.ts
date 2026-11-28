@@ -20,6 +20,11 @@ import {
   PARAM_SLIDERS,
   type ParamKey,
 } from "./paramSpecs";
+import {
+  CUSTOM_PRESET_ID,
+  PRESETS,
+  type PresetId,
+} from "./presets";
 
 export interface ControlCallbacks {
   onMission(mission: Mission): void;
@@ -33,6 +38,7 @@ export interface ControlCallbacks {
   onShowAxes(visible: boolean): void;
   onTrailCapacity(capacity: number): void;
   onSlider(id: ParamKey, value: number): void;
+  onPreset(id: PresetId): void;
   onResetGains(): void;
   onDisturbance(settings: ViewerDisturbanceSettings): void;
   onPayload(payload: PayloadSpec | null): void;
@@ -46,6 +52,7 @@ export interface ControlsView {
   setShowAxes(visible: boolean): void;
   setSpeed(speed: number): void;
   setParams(params: ControllerParams): void;
+  setPreset(id: PresetId | typeof CUSTOM_PRESET_ID): void;
   setWaypoint(setpoint: Setpoint): void;
   getWaypointInputs(): { readonly altitude: number; readonly yawRadians: number };
   setDisturbance(settings: ViewerDisturbanceSettings): void;
@@ -389,6 +396,28 @@ function createControls(
   gains.innerHTML = "<h2>Gains</h2>";
   const sliderInputs = new Map<ParamKey, HTMLInputElement>();
   const sliderOutputs = new Map<ParamKey, HTMLOutputElement>();
+  const presetRow = document.createElement("label");
+  presetRow.className = "slider-row";
+  const presetSelect = document.createElement("select");
+  for (const preset of PRESETS) {
+    const option = document.createElement("option");
+    option.value = preset.id;
+    option.textContent = preset.label;
+    presetSelect.appendChild(option);
+  }
+  const customOption = document.createElement("option");
+  customOption.value = CUSTOM_PRESET_ID;
+  customOption.textContent = "Custom (sliders)";
+  presetSelect.appendChild(customOption);
+  presetSelect.addEventListener("change", () => {
+    const id = presetSelect.value;
+    if (id !== CUSTOM_PRESET_ID) callbacks.onPreset(id as PresetId);
+  });
+  presetRow.append(
+    Object.assign(document.createElement("span"), { textContent: "Preset" }),
+    presetSelect,
+  );
+  gains.appendChild(presetRow);
   for (const group of PARAM_GROUPS) {
     const details = document.createElement("details");
     details.open = group.id === "position";
@@ -475,6 +504,9 @@ function createControls(
       }
     },
     setParams,
+    setPreset(id: PresetId | typeof CUSTOM_PRESET_ID): void {
+      presetSelect.value = id;
+    },
     setWaypoint,
     getWaypointInputs(): { readonly altitude: number; readonly yawRadians: number } {
       return {
