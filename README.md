@@ -1,16 +1,17 @@
 # multirotor-sim
 
+[![CI](https://github.com/axnast/multirotor-sim/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/axnast/multirotor-sim/actions/workflows/tests.yml)
+
 A multirotor flight simulator with a cascaded PID controller and an
 automatic PID tuner.
 
-> **Status:** Milestone 6 (autotuner and held-out benchmark) is complete. The
-> core is pure, deterministic TypeScript. `npm test` runs the fast suite and
-> `npm run test:slow` runs the seeded 120 s statistics; run them for current
-> counts. The held-out benchmark is **one-shot** behind `out/benchmark.lock`;
-> see [Results](#results-m6) and [docs/tuning.md](docs/tuning.md).
-
-<!-- Plot placeholder: once the PNG exists, replace this comment with
-     ![Hover, takeoff and roll-pulse trace](docs/hover-demo.png) -->
+> **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
+> M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
+> The core is pure, deterministic TypeScript. `npm test` runs the fast suite
+> and CI owns `npm run test:slow`. The held-out benchmark is **one-shot**,
+> guarded by both `out/benchmark.lock` and the tracked
+> `docs/results/benchmark-heldout.lock.json`; see [Results](#results-m6) and
+> [docs/tuning.md](docs/tuning.md).
 
 ## Goals
 
@@ -31,8 +32,10 @@ automatic PID tuner.
 - [x] **M5 — Disturbances:** wind gusts, sensor noise, battery sag, payload shift
 - [x] **M6 — Autotuner:** step-response scoring, CMA-ES optimisation,
       Ziegler–Nichols baselines, one-shot held-out before/after comparison
-- [ ] **M7 — Bayesian optimisation:** not started
-- [ ] **Polish:** README GIF, "tune your own drone" config
+- [x] **M7 — Documentation and usability:** architecture map, frozen evidence,
+      reproduction guide, airframe JSON with simulate/tune CLI; **no second
+      tuning attempt** was run
+- [ ] **Polish:** add `docs/demo.gif` (maintainer-supplied asset)
 
 ## Install (development)
 
@@ -80,8 +83,7 @@ to `main`.
 
 [Live demo](https://axnast.github.io/multirotor-sim/) · [viewer notes](docs/viewer.md)
 
-<!-- Live demo link is a placeholder; replace it with the deployed Pages URL if different. -->
-<!-- ![3D viewer, trail and live plots](docs/viewer-demo.gif) -->
+![3D viewer with trail and live plots](docs/demo.gif)
 
 The viewer runs the same core simulator and cascaded controller at a fixed
 1 kHz. It shows the hex airframe built from its config, spin-direction-coloured
@@ -249,23 +251,32 @@ npm run tune:robustness   # exploratory dev robustness grid
 npm run tune:ablation     # exploratory dev gain attribution
 npm run benchmark -- --dev --steps 30000   # pre-flight; dev seeds, no lock
 npm run benchmark         # held-out run, ONCE; writes out/benchmark.lock
+npm run simulate -- --config examples/quad.json  # airframe smoke mission
+npm run tune -- --config examples/quad.json --out out/quad-gains.json
 ```
 
 A completed held-out run records the gains SHA-256, git commit, seeds and
-headline configuration in `out/benchmark.lock`; a further held-out run is
-refused without `--allow-rerun` and must be reported as a second attempt.
+headline configuration in `out/benchmark.lock` and in the tracked
+`docs/results/benchmark-heldout.lock.json`; a further held-out run is refused
+without `--allow-rerun` and must be reported as a second attempt. Full
+commands, seeds, runtimes and hashes: [docs/REPRODUCE.md](docs/REPRODUCE.md).
 
 ## Project layout
 
 ```
 src/core/math/        pure Vec3, Quat, Mat3 primitives
 src/core/             rigid-body dynamics, integrators, energy diagnostics
-src/core/multirotor/  config, motors, mixer, dynamics, ground contact
+src/core/multirotor/  config, JSON airframe loader, motors, mixer, dynamics, ground
 src/core/control/     PID, attitude, position loops and the cascade
+src/core/disturbance/ seeded wind, noise, battery, payload and scenario boundary
+src/core/simulation/  the one pure step shared by viewer, demos and benchmarks
+src/core/tuning/      protocol, cost, CMA-ES, statistics, benchmark guard
 src/viewer/           Three.js viewer, runner, plots and controls
 tests/                Vitest unit and physics tests
-scripts/              runnable demo scripts
-docs/                 conventions, physics, multirotor, control and viewer notes
+scripts/              CLI shells: demos, simulate, zn, tune, benchmark, reports
+examples/             quad/hex/octo airframe JSON
+docs/results/         frozen evidence and the one-shot held-out record
+docs/                 architecture, tuning, viewer, reproduction and model notes
 index.html            Vite entry point for the viewer
 vite.config.ts        base path and build configuration
 out/                  generated CSV traces (gitignored)
@@ -277,6 +288,27 @@ dist/                 built static viewer (gitignored)
 - Work on a branch per feature: `git checkout -b feature/<name>`
 - Small commits with Conventional Commit messages (`feat(core): rigid body dynamics`)
 - Open a pull request into `main`; CI runs typecheck and tests
+
+## Limitations and what I would do next
+
+The plant constants are placeholders and no real build has been flown;
+hardware calibration against a real airframe is the first priority. Nominal
+actuator latency is zero and motor/ESC current limits are absent, so the
+reported gains do not capture those effects. Wind is one seeded gust family;
+other wind models and ground effect are not validated. A second tuning attempt
+with wider position kp/ki bounds and latency in the cost would be reported as
+**attempt 2** on a fresh pre-registered seed set (2001–2020), never reusing
+1001–1020. No such attempt has been run. See
+[docs/tuning.md](docs/tuning.md#limitations-state-these-with-every-claim) and
+[docs/architecture.md](docs/architecture.md#honest-limitations).
+
+## References
+
+- Hansen, N. (2001). *Completely Derandomized Self-Adaptation in Evolution
+  Strategies*. Evolutionary Computation 9(2), 159–195.
+- Hansen, N. (2016). *The CMA Evolution Strategy: A Comparing Review*. In
+  Lozano et al. (eds.), *Towards a New Evolutionary Computation*, Springer,
+  75–102.
 
 ## License
 
