@@ -776,3 +776,7 @@ generation is valid; a partially completed generation is simply replayed on
 resume. Laptop advice: plug in power, set **High performance**, disable sleep,
 close other heavy apps. The tuner takes ~2.5 h across three ~1 h sessions; the
 benchmark takes ~20 min.
+
+## Note added for v1.1 (recordkeeping only)
+
+The v1.1 estimator and raw sensor models are opt-in and do not change the M6 protocol. Estimator-aware tuning requires a new pre-registered protocol with fresh seeds; never reuse held-out seeds 1001-1020.
