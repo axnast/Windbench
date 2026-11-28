@@ -1,0 +1,19 @@
+row,variant,window_s,mean_m,min_m,max_m
+calm,M3 gate,1-3,0.000000,0.000000,0.000000
+calm,M3 gate,4-6,0.000000,0.000000,0.000000
+calm,default,1-3,0.000000,0.000000,0.000000
+calm,default,4-6,0.000000,0.000000,0.000000
+calm,gate off (reference only),1-3,0.000000,0.000000,0.000000
+calm,gate off (reference only),4-6,0.000000,0.000000,0.000000
+light,M3 gate,1-3,0.568080,0.544128,0.586780
+light,M3 gate,4-6,1.087409,0.958549,1.157889
+light,default,1-3,0.568080,0.544128,0.586780
+light,default,4-6,1.087409,0.958549,1.157889
+light,gate off (reference only),1-3,0.568080,0.544128,0.586780
+light,gate off (reference only),4-6,1.087292,0.958198,1.157889
+moderate,M3 gate,1-3,1.641496,1.551130,1.711516
+moderate,M3 gate,4-6,3.209667,2.704851,3.512328
+moderate,default,1-3,1.641496,1.551130,1.711516
+moderate,default,4-6,3.209667,2.704851,3.512328
+moderate,gate off (reference only),1-3,1.641496,1.551130,1.711516
+moderate,gate off (reference only),4-6,3.209305,2.703529,3.512587

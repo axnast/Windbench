@@ -215,6 +215,10 @@ speed, so the much smaller all-six mean is not the headline.
 
 ### Deviations and reproduction
 
+Full commands, seeds, runtimes, artifact hashes and the determinism caveat are
+in [docs/REPRODUCE.md](docs/REPRODUCE.md); frozen evidence is in
+[docs/results/](docs/results/).
+
 Pre-run amendments 1–8, deviations a–e, the headline amendment and the
 dev-only robustness/ablation grids are documented in
 [docs/tuning.md](docs/tuning.md). No candidate was re-selected after the
