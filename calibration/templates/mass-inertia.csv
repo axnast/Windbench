@@ -1,0 +1,8 @@
+axis,value,unit,method,notes
+mass,,kg,bifilar-pendulum,
+com_x,,m,CAD,
+com_y,,m,CAD,
+com_z,,m,CAD,
+ixx,,kg*m^2,bifilar-pendulum,
+iyy,,kg*m^2,bifilar-pendulum,
+izz,,kg*m^2,torsion-pendulum,

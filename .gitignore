@@ -4,6 +4,7 @@ coverage/
 .vite/
 *.tsbuildinfo
 out/
+calibration/raw/
 .DS_Store
 desktop.ini
 .idea/
