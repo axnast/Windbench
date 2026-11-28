@@ -111,6 +111,19 @@ Module map, one-step data-flow diagram, purity/determinism boundary, pinned
 invariants, testing strategy and extension points:
 [docs/architecture.md](docs/architecture.md).
 
+## Tune your own drone
+
+Describe a 4/6/8-rotor airframe in JSON, check a 5 m step and then run its own
+CMA-ES job:
+
+```bash
+npm run simulate -- --config examples/quad.json
+npm run tune -- --config examples/quad.json --out out/quad-gains.json
+```
+
+Schema, examples and caveats: [docs/airframes.md](docs/airframes.md). Committed
+tuned gains and the held-out protocol apply to the default hex only.
+
 ## Baseline results
 
 True-position RMS (m): mean [min, max] over **five development seeds 1–5**,
