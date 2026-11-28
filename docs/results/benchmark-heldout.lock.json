@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "attempt": 1,
+  "status": "completed",
+  "gainsSha256": "3fff4a67fb4070b755f9d435de476a440035c331711951b76f3fea685c6a9ea1",
+  "gitCommit": "3a2bf0e0eb44f24ce49b36790b16199543febaa7",
+  "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020
+  ],
+  "steps": 120000,
+  "headlineScenarios": [
+    "light",
+    "moderate",
+    "gusty",
+    "strong"
+  ],
+  "headline": {
+    "baseline": "M5 default",
+    "ratio": 0.2017,
+    "ci95": [
+      0.1959,
+      0.2092
+    ]
+  },
+  "resamples": 10000,
+  "runDate": "2026-11-28",
+  "completedAt": "2026-11-28T07:20:53.953Z",
+  "consoleRecord": "docs/results/benchmark-heldout-console.txt"
+}
