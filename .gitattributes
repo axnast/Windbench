@@ -1,0 +1,7 @@
+# Frozen evidence and committed JSON/CSV records must be byte-identical on
+# checkout. Without these rules core.autocrlf rewrites LF to CRLF and the
+# published SHA-256 hashes no longer match.
+docs/results/** -text
+data/*.json -text
+examples/*.json -text
+*.csv -text

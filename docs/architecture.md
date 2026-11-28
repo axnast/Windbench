@@ -69,7 +69,7 @@ same measurement object as before.
 
 ## Testing strategy
 
-`npm test` is the fast Vitest suite (37 files, 319 passing, 1 skipped at this
+`npm test` is the fast Vitest suite (40 files, 327 passing, 1 skipped at this
 writing) and is required before every commit alongside `npm run typecheck` and
 `npm run build`. `npm run test:slow` runs only in CI with a 25-minute timeout.
 Physics/integrator tests use exact state equality; control and disturbance
