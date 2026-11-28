@@ -27,7 +27,16 @@ import type {
   DisturbanceParams,
   DisturbanceState,
 } from "../disturbance/types";
-import type { RawSensors } from "../sensing/types";
+import {
+  createEstimatorState,
+  estimatorStep,
+} from "../sensing/estimator";
+import type {
+  EstimatorDiagnostics,
+  EstimatorParams,
+  EstimatorState,
+  RawSensors,
+} from "../sensing/types";
 import { STILL_AIR, stepMultirotorDetailed } from "../multirotor/dynamics";
 import type {
   Environment,
@@ -41,6 +50,8 @@ import { mixDetailed, type MixResult } from "../multirotor/mixer";
 export interface SimulationPlant {
   readonly config: MultirotorConfig;
   readonly params: ControllerParams;
+  /** Opt-in. Requires raw sensors to be enabled in the disturbance params. */
+  readonly estimator?: EstimatorParams | null;
 }
 
 /** Everything the closed loop needs to carry from one step to the next. */
@@ -59,6 +70,8 @@ export interface CoreState {
    * default path is unchanged.
    */
   readonly measurementHistory?: readonly Measurement[];
+  /** Estimator memory, absent when estimation is disabled. */
+  readonly estimator?: EstimatorState;
 }
 
 /**
@@ -106,6 +119,10 @@ export interface StepResult {
   readonly controllerMeasurement: Measurement;
   /** Raw sensor sample, or null when raw sensing is disabled. */
   readonly rawSensors: RawSensors | null;
+  /** Estimated measurement, or null when estimation is disabled. */
+  readonly estimatedMeasurement: Measurement | null;
+  readonly estimatorDiagnostics: EstimatorDiagnostics | null;
+  readonly estimator?: EstimatorState;
   /** Measurement-latency buffer to carry forward; undefined at zero latency. */
   readonly measurementHistory?: readonly Measurement[];
 }
@@ -147,7 +164,20 @@ export function simulateStep(
   // Measurement (sensor-to-controller) latency only: actuator latency stays
   // zero. At latency 0 the controller receives exactly the same measurement
   // object as before and no history is kept, so every digest is unchanged.
-  let measurement = disturbed?.measurement ?? truth;
+  if (plant.estimator != null && disturbed?.rawSensors == null) {
+    throw new RangeError("plant.estimator requires rawSensors.enabled in DisturbanceParams");
+  }
+  const estimated =
+    plant.estimator != null && disturbed?.rawSensors != null
+      ? estimatorStep(
+          state.estimator ?? createEstimatorState(plant.estimator),
+          plant.estimator,
+          disturbed.rawSensors,
+          dt,
+        )
+      : null;
+
+  let measurement = estimated?.measurement ?? disturbed?.measurement ?? truth;
   let measurementHistory = state.measurementHistory;
   if (measurementLatencySteps > 0) {
     const pending = [...(state.measurementHistory ?? []), measurement];
@@ -204,6 +234,9 @@ export function simulateStep(
     contact: result.ground?.contacted ?? false,
     controllerMeasurement: measurement,
     rawSensors: disturbed?.rawSensors ?? null,
+    estimatedMeasurement: estimated?.measurement ?? null,
+    estimatorDiagnostics: estimated?.diagnostics ?? null,
+    ...(estimated === null ? {} : { estimator: estimated.state }),
     ...(measurementHistory === undefined ? {} : { measurementHistory }),
   };
 }

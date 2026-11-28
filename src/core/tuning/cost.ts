@@ -22,6 +22,8 @@ import { REALISTIC_PACK } from "../disturbance/battery";
 import { PAYLOAD_MASS_20PCT } from "../disturbance/payload";
 import type { DisturbanceParams } from "../disturbance/types";
 import { QUAT_IDENTITY } from "../math/quat";
+import { DEFAULT_RAW_SENSOR_PARAMS } from "../sensing/types";
+import type { EstimatorParams } from "../sensing/types";
 import { hoverMotorSpeeds, makeHex } from "../multirotor/config";
 import type { MultirotorConfig } from "../multirotor/config";
 import type { MultirotorState } from "../multirotor/dynamics";
@@ -163,6 +165,10 @@ export interface RolloutOptions {
   readonly measurementLatencySteps?: number;
   /** Mean-wind direction in degrees (undefined = scenario default, +x). */
   readonly windDirectionDeg?: number;
+  /** Opt-in raw sensing; mutually exclusive with `sensors: true`. */
+  readonly rawSensors?: boolean;
+  /** Opt-in estimator. Requires `rawSensors: true`. */
+  readonly estimator?: EstimatorParams | null;
 }
 
 function setpointFor(key: CostKey, time: number): readonly [number, number, number] {
@@ -206,6 +212,9 @@ function paramsFor(
     ...(options.windDirectionDeg === undefined
       ? {}
       : { windDirectionDeg: options.windDirectionDeg }),
+    ...(options.rawSensors === true
+      ? { rawSensors: { ...DEFAULT_RAW_SENSOR_PARAMS, enabled: true } }
+      : {}),
   };
   if (key === "mass20") {
     return disturbance("calm", seed, {
@@ -268,7 +277,13 @@ export function rollout(
     diagnostics: null,
     trueConfig: config,
   };
-  const plant = { config, params };
+  const plant = {
+    config,
+    params,
+    ...(options.estimator === undefined || options.estimator === null
+      ? {}
+      : { estimator: options.estimator }),
+  };
   const override = extraOverride ?? overrideFor(key);
   const allowContact = key === "mass20";
   const target = setpointFor(key, 0);
@@ -397,6 +412,7 @@ export function rollout(
       disturbance: result.disturbance,
       diagnostics: result.diagnostics,
       trueConfig: result.trueConfig,
+      ...(result.estimator === undefined ? {} : { estimator: result.estimator }),
       ...(result.measurementHistory === undefined
         ? {}
         : { measurementHistory: result.measurementHistory }),
