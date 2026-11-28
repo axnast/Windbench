@@ -8,13 +8,15 @@ and hashes are in [REPRODUCE.md](REPRODUCE.md).
 
 | Area | Modules | Role |
 |---|---|---|
-| Core math | `src/core/math/{vec3,quat,mat3}.ts`, `src/core/{integrator,rigidBody,energy}.ts` | Pure vector/quaternion/matrix primitives, fixed-step integrator, rigid-body state and energy diagnostics. |
-| Multirotor | `src/core/multirotor/{config,dynamics,motors,mixer,ground}.ts` | Airframe configuration + `validateConfig`, rotor lag/thrust model, wrench mixing, ground contact. |
+| Core math | `src/core/math/{vec3,quat,mat3,matrixN}.ts`, `src/core/{integrator,rigidBody,energy}.ts`, `src/core/validation.ts` | Pure vector/quaternion/matrix primitives, fixed-step integrator, rigid-body state/energy diagnostics, identity-based validation memo and small ES-EKF matrix helpers. |
+| Multirotor | `src/core/multirotor/{config,dynamics,motors,mixer,mixerPlan,ground}.ts` | Airframe configuration + `validateConfig`, rotor lag/thrust model, cached wrench mixing geometry, ground contact. |
 | Control | `src/core/control/{types,pid,attitude,position,controller}.ts` | Cascade position → velocity → attitude → rate, integral separation/dwell/release and trim. |
 | Disturbance | `src/core/disturbance/{prng,seeds,noise,wind,battery,payload,scenario,step,types}.ts` | Seeded xoshiro128**/splitmix32 streams, sensor noise, wind, battery sag, payload, scenario builder and the measurement/plant boundary. |
-| Simulation loop | `src/core/simulation/loop.ts` | `simulateStep`: the single pure step used by the viewer, demos, tuning cost and benchmark. |
+| Sensing / estimation | `src/core/sensing/{types,specificForce,rawSensors,complementary,eskf,estimator}.ts` | Opt-in IMU/baro/GPS/mag streams and two pure estimators behind one interface. Disabled by default. |
+| Signal processing | `src/core/signal/fft.ts` | Pure radix-2 FFT used by the viewer's spectrum panel. |
+| Simulation loop | `src/core/simulation/loop.ts` | `simulateStep`: the single pure step used by the viewer, demos, tuning cost and benchmark. Optional estimator path sits between disturbance and controller. |
 | Tuning | `src/core/tuning/{protocol,params,cost,cmaes,rng,stats,zieglerNichols,benchmarkGuard}.ts` | Pre-registered scenarios/headline, 9-D gain vector, cost suite, CMA-ES with full checkpoint, paired bootstrap statistics, ZN baselines and the pure one-shot guard. |
-| Viewer | `src/viewer/{main.ts,sim/,ui/,scene/,plots/}` | Runner/timeline, DOM controls and gain presets, Three.js scene, telemetry plots. Holds all browser and rendering concerns. |
+| Viewer | `src/viewer/{main.ts,sim/,ui/,scene/,plots/,state/,input/}` | Runner/timeline, DOM controls and gain presets, Three.js scene, telemetry plots, versioned shareable URL state, Gamepad mapping. Holds all browser and rendering concerns. |
 | Scripts | `scripts/` | I/O shells: demos, `zn`, `autotune`, `benchmark`, `ablation`, `robustness`, `scoreBaselines`. They call core functions; they own files, workers and console output. |
 
 ## One simulation step
@@ -25,7 +27,10 @@ flowchart LR
   M --> D{disturbance active?}
   D -- yes --> DS[disturbanceStep: sensor noise + wind/battery/payload]\n[trueConfig + environment]
   D -- no --> L
-  DS --> L{measurement latency > 0?}
+  DS --> E{estimator enabled?}
+  E -- yes --> ES[estimatorStep: raw sensors to estimated Measurement]
+  E -- no --> L
+  ES --> L{measurement latency > 0?}
   L -- yes --> B[opt-in delay buffer: controller sees older measurement]
   L -- no --> C
   B --> C[controllerStepDetailed: nominal config + gains]

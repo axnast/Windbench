@@ -55,7 +55,7 @@ describe("viewer sensing", () => {
   it("estimator defaults come from core", () => {
     const p = estimatorParamsFor(settings("raw"))!;
     expect(p.kind).toBe("complementary");
-    expect("accelKp" in p && p.accelKp).toBe(2);
+    expect("accelKp" in p && p.accelKp).toBe(0.3);
   });
 
   it("runs a raw complementary flight without NaN", () => {
