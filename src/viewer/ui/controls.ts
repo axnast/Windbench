@@ -45,6 +45,7 @@ export interface ControlCallbacks {
   onDisturbance(settings: ViewerDisturbanceSettings): void;
   onPayload(payload: PayloadSpec | null): void;
   onCopyLink(): void;
+  onGamepad(enabled: boolean): void;
 }
 
 export interface ControlsView {
@@ -59,6 +60,7 @@ export interface ControlsView {
   setWaypoint(setpoint: Setpoint): void;
   getWaypointInputs(): { readonly altitude: number; readonly yawRadians: number };
   setDisturbance(settings: ViewerDisturbanceSettings): void;
+  setGamepad(enabled: boolean): void;
   setStatus(text: string): void;
 }
 
@@ -212,6 +214,13 @@ function createControls(
   axesInput.addEventListener("change", () => callbacks.onShowAxes(axesInput.checked));
   axesLabel.append(axesInput, document.createTextNode(" Body axes (A)"));
 
+  const gamepadLabel = document.createElement("label");
+  gamepadLabel.className = "check-row";
+  const gamepadInput = document.createElement("input");
+  gamepadInput.type = "checkbox";
+  gamepadInput.addEventListener("change", () => callbacks.onGamepad(gamepadInput.checked));
+  gamepadLabel.append(gamepadInput, document.createTextNode(" Gamepad / RC input"));
+
   const trailLabel = document.createElement("label");
   trailLabel.className = "select-row";
   const trailSelect = document.createElement("select");
@@ -226,7 +235,7 @@ function createControls(
     callbacks.onTrailCapacity(Number(trailSelect.value)),
   );
   trailLabel.append(document.createTextNode("Trail"), trailSelect);
-  camera.append(followLabel, axesLabel, trailLabel);
+  camera.append(followLabel, axesLabel, gamepadLabel, trailLabel);
   element.appendChild(camera);
 
   let settings: ViewerDisturbanceSettings = { ...DEFAULT_VIEWER_DISTURBANCE };
@@ -570,6 +579,9 @@ function createControls(
     },
     setDisturbance(next: ViewerDisturbanceSettings): void {
       applySettings(next);
+    },
+    setGamepad(enabled: boolean): void {
+      gamepadInput.checked = enabled;
     },
     setStatus(text: string): void {
       status.textContent = text;

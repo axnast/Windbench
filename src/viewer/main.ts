@@ -28,6 +28,8 @@ import {
   type ViewerDisturbanceSettings,
 } from "./sim/disturbanceConfig";
 import { positionErrorM } from "./sim/metrics";
+import { DEFAULT_RC_MAPPING, mapGamepad } from "./input/gamepad";
+import { manualSetpoint } from "./sim/manual";
 import { MISSIONS } from "./sim/mission";
 import { ringToArray } from "./sim/ringBuffer";
 import {
@@ -81,6 +83,7 @@ if (initialUrl !== null) {
   state = { ...state, speed: initialUrl.speed, setpoint: initialUrl.setpoint };
 }
 let activePreset: PresetId | "custom" = initialUrl?.preset ?? "m3-default";
+let gamepadEnabled = false;
 
 const viewer = createViewerScene(app);
 const drone = buildDroneModel(config);
@@ -248,6 +251,11 @@ const controls: ControlsView = createControls(app, params, {
     state = installPayload(state, plant, buildDisturbanceParams(settings));
     notifyUrl();
   },
+  onGamepad(enabled): void {
+    gamepadEnabled = enabled;
+    controls.setGamepad(enabled);
+    controls.setStatus(enabled ? "Gamepad enabled" : "Gamepad disabled");
+  },
   onCopyLink(): void {
     const encoded = serializeViewerUrlState(currentUrlState());
     if (encoded === null) {
@@ -321,6 +329,23 @@ viewer.canvas.addEventListener("pointerup", (event: PointerEvent): void => {
 viewer.renderer.setAnimationLoop((timeMs: number): void => {
   const realDt = Math.min(0.25, Math.max(0, (timeMs - lastTime) / 1000));
   lastTime = timeMs;
+
+  if (gamepadEnabled && realDt > 0) {
+    const pad = navigator.getGamepads().find((entry) => entry !== null) ?? null;
+    const command = mapGamepad(
+      {
+        connected: pad !== null,
+        id: pad?.id ?? "",
+        axes: pad?.axes ? [...pad.axes] : [],
+        buttons: pad?.buttons.map((button) => button.pressed) ?? [],
+      },
+      DEFAULT_RC_MAPPING,
+    );
+    if (command.active) {
+      state = setManualSetpoint(state, manualSetpoint(state.setpoint, command, realDt));
+      controls.setMission(null);
+    }
+  }
 
   state = advanceSimulation(state, plant, realDt).state;
   updateDrone(drone, state.multirotor, state.paused ? 0 : realDt * state.speed);
