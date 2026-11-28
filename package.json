@@ -24,6 +24,7 @@
     "simulate": "tsx scripts/simulate.ts",
     "tune:calibrate": "tsx scripts/calibrateCmaes.ts",
     "bench:throughput": "tsx scripts/measureParallel.ts",
+    "bench:hotloop": "tsx scripts/benchHotLoop.ts",
     "tune:probe": "tsx scripts/costProbe.ts",
     "zn": "tsx scripts/zn.ts",
     "tune": "tsx scripts/autotune.ts",
