@@ -1,9 +1,11 @@
-# multirotor-sim
+# Windbench
 
-[![CI](https://github.com/axnast/multirotor-sim/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/axnast/multirotor-sim/actions/workflows/tests.yml)
+Windbench: a deterministic test bench for multirotor flight control in wind: simulate, disturb, tune, verify.
 
-A multirotor flight simulator with a cascaded PID controller and an
-automatic PID tuner.
+[![CI](https://github.com/axnast/windbench/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/axnast/windbench/actions/workflows/tests.yml)
+
+*Why the name:* it is a bench for testing flight controllers against wind.
+Formerly **multirotor-sim**.
 
 > **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
 > M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
@@ -42,8 +44,8 @@ automatic PID tuner.
 Requires Node 20.19 or newer (Vite 8).
 
 ```bash
-git clone https://github.com/axnast/multirotor-sim.git
-cd multirotor-sim
+git clone https://github.com/axnast/windbench.git
+cd windbench
 npm install
 ```
 
@@ -81,7 +83,7 @@ to `main`.
 
 ## 3D viewer
 
-[Live demo](https://axnast.github.io/multirotor-sim/) · [viewer notes](docs/viewer.md)
+[Live demo](https://axnast.github.io/windbench/) · [viewer notes](docs/viewer.md)
 
 <!-- Add docs/demo.gif, then uncomment:
      ![3D viewer with trail and live plots](docs/demo.gif) -->

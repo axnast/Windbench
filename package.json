@@ -1,9 +1,9 @@
 {
-  "name": "multirotor-sim",
+  "name": "windbench",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Multirotor flight simulator with cascaded PID control and automatic PID tuning",
+  "description": "Windbench: a deterministic test bench for multirotor flight control in wind: simulate, disturb, tune, verify.",
   "engines": {
     "node": ">=20.19"
   },

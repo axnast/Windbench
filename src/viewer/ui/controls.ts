@@ -97,7 +97,7 @@ function createControls(
 
   const title = document.createElement("div");
   title.className = "panel-title";
-  title.innerHTML = "multirotor-sim <small>cascaded PID viewer</small>";
+  title.innerHTML = "Windbench <small>cascaded PID viewer</small>";
   element.appendChild(title);
 
   const status = document.createElement("div");
