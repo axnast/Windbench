@@ -23,6 +23,7 @@ import { createWindArrow } from "./scene/windArrow";
 import { bumplessKiChange as rescaleIntegrals } from "./sim/bumpless";
 import {
   buildDisturbanceParams,
+  buildViewerPlant,
   DEFAULT_VIEWER_DISTURBANCE,
   type ViewerDisturbanceSettings,
 } from "./sim/disturbanceConfig";
@@ -64,8 +65,8 @@ if (app === null) {
 const config = makeHex({ groundPlane: true });
 const presetBase = defaultControllerParams(config);
 let params: ControllerParams = presetBase;
-let plant: SimulationPlant = { config, params };
 let settings: ViewerDisturbanceSettings = DEFAULT_VIEWER_DISTURBANCE;
+let plant: SimulationPlant = buildViewerPlant(config, params, settings);
 let state = createSimulation(
   plant, MISSIONS.hover, undefined, buildDisturbanceParams(settings),
 );
@@ -101,7 +102,7 @@ function applyParams(next: ControllerParams, rescale: boolean): void {
     state = { ...state, controller: rescaleIntegrals(state.controller, oldParams, next) };
   }
   params = next;
-  plant = { config, params };
+  plant = buildViewerPlant(config, params, settings);
   controls.setParams(params);
 }
 
@@ -190,10 +191,12 @@ const controls: ControlsView = createControls(app, params, {
   },
   onDisturbance(next): void {
     settings = next;
+    plant = buildViewerPlant(config, params, settings);
     state = withDisturbance(state, plant, buildDisturbanceParams(next));
   },
   onPayload(payload): void {
     settings = { ...settings, payload };
+    plant = buildViewerPlant(config, params, settings);
     state = installPayload(state, plant, buildDisturbanceParams(settings));
   },
 });

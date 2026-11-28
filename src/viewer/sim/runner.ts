@@ -12,9 +12,15 @@ import {
 } from "../../core/control/controller";
 import type {
   ControllerState,
+  Measurement,
   Setpoint,
 } from "../../core/control/types";
 import { quatRotateVector, type Quat } from "../../core/math/quat";
+import type {
+  EstimatorDiagnostics,
+  EstimatorState,
+  RawSensors,
+} from "../../core/sensing/types";
 import { vec3Length, vec3Sub, type Vec3 } from "../../core/math/vec3";
 import type { MultirotorConfig } from "../../core/multirotor/config";
 import type { MultirotorState } from "../../core/multirotor/dynamics";
@@ -94,6 +100,10 @@ export interface SimulationState {
   readonly lastMix: MixResult | null;
   readonly contact: boolean;
   readonly stats: SimulationStats;
+  readonly rawSensors: RawSensors | null;
+  readonly estimator: EstimatorState | null;
+  readonly estimatedMeasurement: Measurement | null;
+  readonly estimatorDiagnostics: EstimatorDiagnostics | null;
   readonly telemetry: RingBufferState<TelemetrySample>;
   readonly trail: RingBufferState<Vec3>;
   readonly droppedSteps: number;
@@ -160,6 +170,10 @@ export function createSimulation(
     lastMix: null,
     contact: false,
     stats: zeroStats(),
+    rawSensors: null,
+    estimator: null,
+    estimatedMeasurement: null,
+    estimatorDiagnostics: null,
     telemetry: ringPush(
       createRingBuffer<TelemetrySample>(TELEMETRY_CAPACITY),
       initialSample,
@@ -187,7 +201,8 @@ export function stepOnce(
       disturbance: state.disturbance,
       disturbanceParams: state.disturbanceParams,
       diagnostics: state.diagnostics,
-      trueConfig: plant.config,
+      trueConfig: state.trueConfig,
+      ...(state.estimator === null ? {} : { estimator: state.estimator }),
     },
     plant,
     state.setpoint,
@@ -230,6 +245,10 @@ export function stepOnce(
         setpoint: nextSetpoint,
         last: command,
         measurement: step.disturbedMeasurement,
+        rawSensors: step.rawSensors,
+        estimatedMeasurement: step.estimatedMeasurement,
+        diagnostics: step.estimatorDiagnostics,
+        sensingMode: state.disturbanceParams?.rawSensors?.enabled === true ? "raw" : "off",
       }),
     );
     trail = ringPush(trail, nextMultirotor.body.position);
@@ -250,6 +269,10 @@ export function stepOnce(
     lastMix: mixed,
     contact: step.contact,
     stats,
+    rawSensors: step.rawSensors,
+    estimator: step.estimator ?? state.estimator,
+    estimatedMeasurement: step.estimatedMeasurement,
+    estimatorDiagnostics: step.estimatorDiagnostics,
     telemetry,
     trail,
     cappedLastFrame: false,
@@ -350,6 +373,10 @@ export function withDisturbance(
     disturbance: active === null ? null : createDisturbanceState(active),
     diagnostics: null,
     trueConfig: plant.config,
+    rawSensors: null,
+    estimator: null,
+    estimatedMeasurement: null,
+    estimatorDiagnostics: null,
   };
 }
 

@@ -11,8 +11,10 @@ import {
   DEFAULT_VIEWER_DISTURBANCE,
   viewerPayload,
   type ViewerDisturbanceSettings,
+  type ViewerEstimatorKind,
   type ViewerPackId,
   type ViewerPayloadSize,
+  type ViewerSensingMode,
 } from "../sim/disturbanceConfig";
 import { MISSIONS, type Mission, type MissionId } from "../sim/mission";
 import {
@@ -265,15 +267,57 @@ function createControls(
   });
   seedRow.appendChild(seedInput);
 
-  const sensorInput = document.createElement("input");
-  sensorInput.type = "checkbox";
-  const sensorLabel = document.createElement("label");
-  sensorLabel.className = "check-row";
-  sensorInput.addEventListener("change", () => {
-    settings = { ...settings, sensors: sensorInput.checked };
+  const sensingLabel = document.createElement("label");
+  sensingLabel.className = "select-row";
+  sensingLabel.appendChild(document.createTextNode("Sensor model"));
+  const sensingSelect = document.createElement("select");
+  for (const [id, label] of [
+    ["off", "Off (v1.0 path)"],
+    ["legacy", "Legacy noise"],
+    ["raw", "Raw + estimator"],
+  ] as const) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = label;
+    sensingSelect.appendChild(option);
+  }
+  sensingSelect.addEventListener("change", () => {
+    settings = {
+      ...settings,
+      sensing: { ...settings.sensing, mode: sensingSelect.value as ViewerSensingMode },
+    };
     callbacks.onDisturbance(settings);
   });
-  sensorLabel.append(sensorInput, document.createTextNode(" Sensor noise"));
+  sensingLabel.appendChild(sensingSelect);
+
+  const estimatorLabel = document.createElement("label");
+  estimatorLabel.className = "select-row";
+  estimatorLabel.appendChild(document.createTextNode("Estimator"));
+  const estimatorSelect = document.createElement("select");
+  for (const [id, label] of [
+    ["complementary", "Complementary"],
+    ["eskf", "Error-state EKF"],
+  ] as const) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = label;
+    estimatorSelect.appendChild(option);
+  }
+  estimatorSelect.addEventListener("change", () => {
+    settings = {
+      ...settings,
+      sensing: {
+        ...settings.sensing,
+        estimator: estimatorSelect.value as ViewerEstimatorKind,
+      },
+    };
+    callbacks.onDisturbance(settings);
+  });
+  estimatorLabel.appendChild(estimatorSelect);
+  const sensingHint = document.createElement("p");
+  sensingHint.className = "hint";
+  sensingHint.textContent =
+    "Raw replaces the legacy measurement with an estimate. Off is bit-identical to v1.0.";
 
   const batteryInput = document.createElement("input");
   batteryInput.type = "checkbox";
@@ -366,7 +410,9 @@ function createControls(
     settings = next;
     scenarioSelect.value = next.scenario;
     seedInput.value = String(next.seed);
-    sensorInput.checked = next.sensors;
+    sensingSelect.value = next.sensing.mode;
+    estimatorSelect.value = next.sensing.estimator;
+    estimatorSelect.disabled = next.sensing.mode !== "raw";
     batteryInput.checked = next.battery;
     packSelect.value = next.pack;
     payloadSelect.value = next.payloadSize;
@@ -381,7 +427,9 @@ function createControls(
   disturbances.append(
     scenarioLabel,
     seedRow,
-    sensorLabel,
+    sensingLabel,
+    estimatorLabel,
+    sensingHint,
     batteryLabel,
     packRow,
     socRow,

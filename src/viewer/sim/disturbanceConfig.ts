@@ -6,6 +6,14 @@
  */
 
 import {
+  COMPLEMENTARY_DEFAULTS,
+  ESKF_DEFAULTS,
+  DEFAULT_RAW_SENSOR_PARAMS,
+  type EstimatorParams,
+} from "../../core/sensing";
+import type { MultirotorConfig } from "../../core/multirotor/config";
+import type { ControllerParams } from "../../core/control/types";
+import {
   REALISTIC_PACK,
   STRESS_PACK,
   type BatteryPack,
@@ -25,11 +33,18 @@ import type {
 
 export type ViewerPackId = "realistic" | "stress";
 export type ViewerPayloadSize = "small" | "stress";
+export type ViewerSensingMode = "off" | "legacy" | "raw";
+export type ViewerEstimatorKind = "complementary" | "eskf";
+
+export interface ViewerSensingSettings {
+  readonly mode: ViewerSensingMode;
+  readonly estimator: ViewerEstimatorKind;
+}
 
 export interface ViewerDisturbanceSettings {
   readonly scenario: ScenarioId;
   readonly seed: number;
-  readonly sensors: boolean;
+  readonly sensing: ViewerSensingSettings;
   readonly battery: boolean;
   readonly pack: ViewerPackId;
   /** 0–1, passed to the battery model. */
@@ -40,10 +55,15 @@ export interface ViewerDisturbanceSettings {
 }
 
 /** Every model inactive: the runner stays on the pre-M5 code path. */
+export const DEFAULT_VIEWER_SENSING: ViewerSensingSettings = {
+  mode: "off",
+  estimator: "complementary",
+};
+
 export const DEFAULT_VIEWER_DISTURBANCE: ViewerDisturbanceSettings = {
   scenario: "calm",
   seed: 1,
-  sensors: false,
+  sensing: DEFAULT_VIEWER_SENSING,
   battery: false,
   pack: "realistic",
   stateOfCharge: 1,
@@ -67,7 +87,10 @@ export function buildDisturbanceParams(
     throw new RangeError("viewer disturbance seed must be a 32-bit unsigned integer");
   }
   return disturbanceParamsFor(settings.scenario, seed, {
-    sensors: settings.sensors,
+    sensors: settings.sensing.mode === "legacy",
+    ...(settings.sensing.mode === "raw"
+      ? { rawSensors: { ...DEFAULT_RAW_SENSOR_PARAMS, enabled: true } }
+      : {}),
     battery: settings.battery,
     pack: viewerPack(settings.pack),
     stateOfCharge: settings.stateOfCharge,
@@ -76,4 +99,21 @@ export function buildDisturbanceParams(
         ? null
         : { atTime: 0, payload: settings.payload },
   });
+}
+
+/** Estimator params for the viewer's selected sensing mode. */
+export function estimatorParamsFor(
+  settings: ViewerDisturbanceSettings,
+): EstimatorParams | null {
+  if (settings.sensing.mode !== "raw") return null;
+  return settings.sensing.estimator === "eskf" ? ESKF_DEFAULTS : COMPLEMENTARY_DEFAULTS;
+}
+
+/** Build the core plant, including the opt-in estimator. */
+export function buildViewerPlant(
+  config: MultirotorConfig,
+  params: ControllerParams,
+  settings: ViewerDisturbanceSettings,
+): { readonly config: MultirotorConfig; readonly params: ControllerParams; readonly estimator: EstimatorParams | null } {
+  return { config, params, estimator: estimatorParamsFor(settings) };
 }

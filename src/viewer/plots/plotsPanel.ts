@@ -94,7 +94,14 @@ export function createPlotsPanel(
         series("y sp", "y sp", "#86efac", true, false, pointsOf(samples, (s) => s.positionSp[1])),
         series("z sp", "z sp", "#93c5fd", true, false, pointsOf(samples, (s) => s.positionSp[2])),
       ];
-      if (state.disturbanceParams?.sensors.enabled === true) {
+      if (state.estimatedMeasurement !== null) {
+        positionSeries.push(
+          series("x est", "x est", "#f472b6", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[0] ?? 0)),
+          series("y est", "y est", "#a78bfa", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[1] ?? 0)),
+          series("z est", "z est", "#22d3ee", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[2] ?? 0)),
+        );
+      }
+      if (state.disturbanceParams?.sensors.enabled === true || state.disturbanceParams?.rawSensors?.enabled === true) {
         // Dotted measured position over solid true position, position plot only.
         positionSeries.push(
           series("x meas", "x meas", "#f87171", false, false, measuredPoints(samples, 0), true),

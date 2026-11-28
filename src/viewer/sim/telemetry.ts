@@ -5,6 +5,8 @@
 
 import type { ControllerStepDetailedResult } from "../../core/control/controller";
 import type { Measurement, Setpoint } from "../../core/control/types";
+import type { EstimatorDiagnostics } from "../../core/sensing/types";
+import type { RawSensors } from "../../core/sensing/types";
 import { quatToEulerZYX } from "../../core/math/quat";
 import type { Vec3 } from "../../core/math/vec3";
 import type { MultirotorState } from "../../core/multirotor/dynamics";
@@ -20,6 +22,13 @@ export interface TelemetrySample {
   readonly motorSpeeds: readonly number[];
   /** What the controller actually saw, or null when sensors are disabled. */
   readonly measuredPosition: Vec3 | null;
+  /** True body rates, rad/s. Needed for the frequency panel. */
+  readonly bodyRates: Vec3;
+  readonly estimatedPosition: Vec3 | null;
+  readonly estimatedEuler: Vec3 | null;
+  readonly estimatedBodyRates: Vec3 | null;
+  readonly sensingMode: "off" | "legacy" | "raw";
+  readonly estimatorResetCount: number;
 }
 
 export interface TelemetryInput {
@@ -28,11 +37,15 @@ export interface TelemetryInput {
   readonly setpoint: Setpoint;
   readonly last: ControllerStepDetailedResult | null;
   readonly measurement?: Measurement | null;
+  readonly rawSensors?: RawSensors | null;
+  readonly estimatedMeasurement?: Measurement | null;
+  readonly diagnostics?: EstimatorDiagnostics | null;
+  readonly sensingMode?: "off" | "legacy" | "raw";
 }
 
 /** Build a single sample without touching the simulation state. */
 export function makeTelemetrySample(input: TelemetryInput): TelemetrySample {
-  const { t, multirotor, setpoint, last, measurement } = input;
+  const { t, multirotor, setpoint, last, measurement, estimatedMeasurement, diagnostics } = input;
   const euler = quatToEulerZYX(multirotor.body.orientation);
   const eulerSp =
     last === null
@@ -57,5 +70,20 @@ export function makeTelemetrySample(input: TelemetryInput): TelemetrySample {
       measurement === undefined || measurement === null
         ? null
         : [...measurement.position],
+    bodyRates: [...multirotor.body.angularVelocity],
+    estimatedPosition:
+      estimatedMeasurement === undefined || estimatedMeasurement === null
+        ? null
+        : [...estimatedMeasurement.position],
+    estimatedEuler:
+      estimatedMeasurement === undefined || estimatedMeasurement === null
+        ? null
+        : quatToEulerZYX(estimatedMeasurement.orientation),
+    estimatedBodyRates:
+      estimatedMeasurement === undefined || estimatedMeasurement === null
+        ? null
+        : [...estimatedMeasurement.angularVelocity],
+    sensingMode: input.sensingMode ?? "off",
+    estimatorResetCount: diagnostics?.resetCount ?? 0,
   };
 }

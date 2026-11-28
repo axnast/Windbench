@@ -47,7 +47,7 @@ describe("viewer disturbance settings", () => {
       ...DEFAULT_VIEWER_DISTURBANCE,
       scenario: "gusty",
       seed: 7,
-      sensors: true,
+      sensing: { ...DEFAULT_VIEWER_DISTURBANCE.sensing, mode: "legacy" },
       battery: true,
       pack: "stress",
       stateOfCharge: 0.15,
@@ -128,7 +128,10 @@ describe("viewer disturbance settings", () => {
     const p = plant();
     let noisy = createSimulation(
       p, MISSIONS.hover, undefined,
-      buildDisturbanceParams({ ...DEFAULT_VIEWER_DISTURBANCE, sensors: true }),
+      buildDisturbanceParams({
+        ...DEFAULT_VIEWER_DISTURBANCE,
+        sensing: { ...DEFAULT_VIEWER_DISTURBANCE.sensing, mode: "legacy" },
+      }),
     );
     for (let step = 0; step < 40; step++) noisy = stepOnce(noisy, p);
     const sample = ringToArray(noisy.telemetry).at(-1)!;
