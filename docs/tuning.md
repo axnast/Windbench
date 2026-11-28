@@ -4,6 +4,12 @@ This document is the contract for M6. It was committed **before any tuning run**
 A fresh session can continue from the repository alone. Nothing here may be
 changed after seeing held-out results.
 
+> **Immutability note.** The pre-registered protocol and pre-run amendments are
+> immutable. Sections appended after the held-out run — held-out results,
+> interpretation, exploratory robustness/ablation, and this note — are
+> recordkeeping only; they do not change the rules that were applied. Any later
+> attempt is a separate attempt with a fresh pre-registered seed set.
+
 ## Pre-run amendments (applied before any tuning)
 
 1. The tuning objective is now a weighted **geometric** mean
@@ -468,6 +474,13 @@ invalidate the committed candidate and require a second held-out attempt.
 "settles" in the step sense, so the square settling column is dropped from
 user-facing tables (the raw console record keeps it). Step settling is kept.
 
+**Possible second attempt (not run).** If a second attempt is authorised, it
+would widen the position bounds for kp and ki (both sit at their bounds:
+kp = 1.0 exactly, ki = 0.198162 within 2% of 0.2), include measurement latency
+explicitly in the cost, persist the top-k candidate vectors (the M6 in-run top
+five were not saved), and pre-register a **fresh** held-out seed set such as
+2001–2020. Seeds 1001–1020 would never be reused. It would be reported as
+**attempt 2**, with its own tracked one-shot record.
 
 ### Exploratory gain attribution (dev seeds 1-5, full 120 s)
 

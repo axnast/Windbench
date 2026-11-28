@@ -97,6 +97,14 @@ preserving the user's orbit offset.
   trim-gain sliders are included. `ki` changes rescale stored integrals by
   `ki_old / ki_new` (`src/viewer/sim/bumpless.ts`), so `ki·integral` is
   preserved and live tuning is bumpless without changing core behaviour.
+- **Gain preset selector**: **M3 default**, **Ziegler-Nichols ultimate-gain**,
+  **ZN reaction-curve PI (rate only)** and **Autotuned**. Values are loaded from
+  `data/znGains.json` and `data/tunedGains.json` with the same builder as the
+  benchmark, so the viewer cannot disagree with the reported result. The two
+  ZN reaction-curve variants that hard-fail are deliberately not offered.
+  Moving any gain slider switches the selector to **Custom**; **Reset gains to
+  defaults** returns it to **M3 default**. Preset changes use the same bumpless
+  integral rescaling as sliders.
 - **Disturbances** section: scenario select (calm/light/moderate/gusty/strong),
   seed, sensor-noise toggle, battery toggle with realistic/stress pack choice
   and starting-SoC slider, a payload-size select and a **Drop payload** button
