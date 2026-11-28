@@ -21,6 +21,7 @@
     "demo:hover": "tsx scripts/hoverDemo.ts",
     "demo:flight": "tsx scripts/flightDemo.ts",
     "demo:disturbance": "tsx scripts/disturbanceDemo.ts",
+    "simulate": "tsx scripts/simulate.ts",
     "tune:calibrate": "tsx scripts/calibrateCmaes.ts",
     "bench:throughput": "tsx scripts/measureParallel.ts",
     "tune:probe": "tsx scripts/costProbe.ts",

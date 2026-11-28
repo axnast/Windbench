@@ -3,7 +3,7 @@
 import { parentPort, workerData } from "node:worker_threads";
 
 import { defaultControllerParams } from "../../src/core/control/controller";
-import { makeHex } from "../../src/core/multirotor/config";
+import type { MultirotorConfig } from "../../src/core/multirotor/config";
 import {
   createCostSuite,
   type BaselineTable,
@@ -16,8 +16,12 @@ interface Job {
   readonly seeds: readonly number[];
 }
 
-const data = workerData as { baselineTable: BaselineTable; steps: number };
-const config = makeHex({ groundPlane: true });
+const data = workerData as {
+  baselineTable: BaselineTable;
+  steps: number;
+  config: MultirotorConfig;
+};
+const config = data.config;
 const params = defaultControllerParams(config);
 const suite = createCostSuite(config, params, data.steps, data.baselineTable);
 

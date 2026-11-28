@@ -1,9 +1,11 @@
 /**
  * M6 autotune runner (long job; do not run from an agent shell).
  *
- *   npm run tune                 start, 750 evaluations
+ *   npm run tune                 start, 750 evaluations (default hex only)
  *   npm run tune:resume          resume from out/autotune_checkpoint.json
  *   npm run tune:extend          resume and allow the pre-registered extension
+ *   npm run tune -- --config examples/quad.json --out out/quad-gains.json
+ *                               tune a different airframe with its own files
  *
  * Eight worker_threads evaluate each generation in parallel. The CMA-ES state
  * (including RNG) is checkpointed after every generation; a Ctrl+C mid-generation
@@ -14,6 +16,8 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
+
+import { loadAirframe, configDigest } from "./lib/airframeCli";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import { makeHex } from "../src/core/multirotor/config";
@@ -53,17 +57,23 @@ function argument(name: string): number | null {
   if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError(`${name} needs a positive integer`);
   return value;
 }
+function stringArgument(name: string): string | null {
+  const index = process.argv.indexOf(name);
+  if (index < 0) return null;
+  const value = process.argv[index + 1];
+  if (value === undefined || value.startsWith("--")) throw new Error(`${name} needs a path`);
+  return value;
+}
 /** Smoke-only overrides; never used for reported costs or the real tuning run. */
 const MAX_EVALS = argument("--max-evals");
 const SMOKE_STEPS = argument("--steps");
 const BUDGET = MAX_EVALS ?? (MODE === "extend" ? 1_000 : 750);
-const WORKERS = 8;
+const WORKERS = argument("--workers") ?? 8;
 const SEED = 20_261_126;
 const ROTATIONS = [[1, 2], [2, 3], [3, 4], [4, 5], [5, 1]] as const;
-const CHECKPOINT = "out/autotune_checkpoint.json";
-const HISTORY = "out/autotune_history.csv";
-const RESULT = "data/tunedGains.json";
 const STEPS = SMOKE_STEPS ?? FULL_STEPS;
+const CONFIG_PATH = stringArgument("--config");
+const OUT_PATH = stringArgument("--out");
 
 interface Evaluation {
   readonly id: number;
@@ -87,7 +97,11 @@ interface HistoryRow {
   readonly defaultReference: number;
 }
 
-function makePool(baselineTable: BaselineTable, steps: number): {
+function makePool(
+  baselineTable: BaselineTable,
+  steps: number,
+  config: ReturnType<typeof makeHex>,
+): {
   run: (job: { id: number; vector: readonly number[]; seeds: readonly number[] }) => Promise<Evaluation>;
   close: () => void;
 } {
@@ -100,7 +114,7 @@ function makePool(baselineTable: BaselineTable, steps: number): {
   const queue: { job: { id: number; vector: readonly number[]; seeds: readonly number[] }; resolve: (value: Evaluation) => void }[] = [];
   for (let index = 0; index < WORKERS; index++) {
     const worker = new Worker(new URL("./lib/costWorker.ts", import.meta.url), {
-      workerData: { baselineTable, steps },
+      workerData: { baselineTable, steps, config },
       execArgv: ["--import", "tsx"],
     });
     const slot: Slot = { worker, busy: false, resolve: null };
@@ -143,7 +157,15 @@ function extensionAllowed(history: readonly HistoryRow[]): boolean {
 async function main(): Promise<void> {
   mkdirSync("out", { recursive: true });
   mkdirSync("data", { recursive: true });
-  const config = makeHex({ groundPlane: true });
+  const airframe = CONFIG_PATH === null ? null : loadAirframe(CONFIG_PATH);
+  const config = airframe?.config ?? makeHex({ groundPlane: true });
+  const airframeName = airframe?.spec.name ?? "default-hex";
+  const configSha256 = airframe?.configSha256 ?? configDigest(config);
+  const suffix = airframe === null ? "" : `_${airframeName.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  const CHECKPOINT = `out/autotune${suffix}_checkpoint.json`;
+  const HISTORY = `out/autotune${suffix}_history.csv`;
+  const RESULT = OUT_PATH ?? "data/tunedGains.json";
+  console.log(`airframe ${airframeName}, config sha256=${configSha256}`);
   const base = defaultControllerParams(config);
   const baselineTable = createBaselineTable(
     [...ROTATIONS, DEV_SEEDS as readonly number[]],
@@ -162,6 +184,7 @@ async function main(): Promise<void> {
   let history: HistoryRow[] = [];
   let incumbent: readonly number[] = startVector;
   let incumbentCost = Infinity;
+  let candidates: { vector: readonly number[]; cost: number }[] = [];
   if (MODE === "start" || !existsSync(CHECKPOINT)) {
     state = createState({ dimension: 9, seed: SEED, lambda: 10, bounds }, startVector);
     writeFileSync(
@@ -175,7 +198,17 @@ async function main(): Promise<void> {
       history: HistoryRow[];
       incumbent?: readonly number[];
       incumbentCost?: number;
+      configSha256?: string;
+      airframe?: string;
+      candidates?: { vector: readonly number[]; cost: number }[];
     };
+    if (saved.configSha256 !== undefined && saved.configSha256 !== configSha256) {
+      throw new Error(
+        `${CHECKPOINT} belongs to ${saved.airframe ?? "another airframe"} ` +
+          `(sha256 ${saved.configSha256}); current airframe ${airframeName} is ${configSha256}. ` +
+          "Use a different --config or delete that checkpoint.",
+      );
+    }
     state = deserializeState(saved.state);
     // Backward compatible: rows written before the three diagnostic columns
     // get neutral defaults so the resume logic is unchanged.
@@ -189,14 +222,14 @@ async function main(): Promise<void> {
     }));
     if (saved.incumbent !== undefined) incumbent = saved.incumbent;
     if (saved.incumbentCost !== undefined) incumbentCost = saved.incumbentCost;
+    if (saved.candidates !== undefined) candidates = [...saved.candidates];
   }
   if (MODE === "extend" && !extensionAllowed(history)) {
     console.log("extension rule not satisfied (75 vs 60 fixed dev-seed re-score <= 2%); stopping");
     return;
   }
 
-  const pool = makePool(baselineTable, STEPS);
-  const candidates: { vector: readonly number[]; cost: number }[] = [];
+  const pool = makePool(baselineTable, STEPS, config);
   let nextId = 0;
   process.on("SIGINT", () => {
     pool.close();
@@ -252,7 +285,15 @@ async function main(): Promise<void> {
     );
     writeFileSync(
       CHECKPOINT,
-      JSON.stringify({ state: serializeState(state), history, incumbent, incumbentCost }),
+      JSON.stringify({
+        state: serializeState(state),
+        history,
+        incumbent,
+        incumbentCost,
+        candidates,
+        airframe: airframeName,
+        configSha256,
+      }),
     );
     console.log(
       `gen ${row.generation} | evals ${row.evaluations} | best ${row.best.toFixed(6)} | ` +
@@ -280,6 +321,8 @@ async function main(): Promise<void> {
     JSON.stringify(
       {
         version: 1,
+        airframe: airframeName,
+        configSha256,
         seed: SEED,
         lambda: 10,
         evaluations: state.evaluations,
