@@ -5,7 +5,9 @@
  * Every random stream is explicit so a sequence of steps is reproducible.
  */
 
+import type { Measurement } from "../control/types";
 import type { PrngState } from "../disturbance/types";
+import type { Quat } from "../math/quat";
 import type { Vec3 } from "../math/vec3";
 
 export interface RawSensorParams {
@@ -99,4 +101,104 @@ export interface RawSensorSeeds {
   readonly baro: number;
   readonly gps: number;
   readonly mag: number;
+}
+
+// ---------------------------------------------------------------------------
+// Estimators
+// ---------------------------------------------------------------------------
+
+export interface ComplementaryParams {
+  readonly kind: "complementary";
+  readonly accelKp: number;
+  readonly accelKi: number;
+  readonly magKp: number;
+  readonly baroKp: number;
+  readonly gpsPositionKp: number;
+  readonly gpsVelocityKp: number;
+  readonly maxGyroBias: number;
+}
+
+export interface EskfParams {
+  readonly kind: "eskf";
+  readonly gyroNoise: number;
+  readonly accelNoise: number;
+  readonly gyroBiasNoise: number;
+  readonly accelBiasNoise: number;
+  readonly baroNoise: number;
+  readonly gpsPositionNoise: number;
+  readonly gpsVelocityNoise: number;
+  readonly magNoiseRad: number;
+  readonly initialTiltSigma: number;
+  readonly initialYawSigma: number;
+}
+
+export type EstimatorParams = ComplementaryParams | EskfParams;
+
+export const COMPLEMENTARY_DEFAULTS: ComplementaryParams = {
+  kind: "complementary",
+  accelKp: 2,
+  accelKi: 0.05,
+  magKp: 0.4,
+  baroKp: 0.05,
+  gpsPositionKp: 0.35,
+  gpsVelocityKp: 0.5,
+  maxGyroBias: 0.2,
+};
+
+export const ESKF_DEFAULTS: EskfParams = {
+  kind: "eskf",
+  gyroNoise: 0.005,
+  accelNoise: 0.08,
+  gyroBiasNoise: 1e-4,
+  accelBiasNoise: 1e-3,
+  baroNoise: 0.3,
+  gpsPositionNoise: 0.5,
+  gpsVelocityNoise: 0.1,
+  magNoiseRad: 0.01,
+  initialTiltSigma: 0.05,
+  initialYawSigma: 0.2,
+};
+
+export interface ComplementaryData {
+  readonly initialized: boolean;
+  readonly orientation: Quat;
+  readonly gyroBias: Vec3;
+  readonly accelBias: Vec3;
+  readonly baroBias: number;
+  readonly position: Vec3;
+  readonly velocity: Vec3;
+  readonly resetCount: number;
+}
+
+export interface EskfData {
+  readonly initialized: boolean;
+  readonly position: Vec3;
+  readonly velocity: Vec3;
+  readonly orientation: Quat;
+  readonly gyroBias: Vec3;
+  readonly accelBias: Vec3;
+  readonly covariance: Float64Array;
+  readonly resetCount: number;
+}
+
+export type EstimatorState =
+  | { readonly kind: "complementary"; readonly data: ComplementaryData }
+  | { readonly kind: "eskf"; readonly data: EskfData };
+
+export interface EstimatorDiagnostics {
+  readonly kind: "complementary" | "eskf";
+  readonly gyroBias: Vec3;
+  readonly accelBias: Vec3;
+  readonly baroBias: number;
+  readonly positionInnovation: Vec3 | null;
+  readonly velocityInnovation: Vec3 | null;
+  readonly attitudeInnovationRad: number | null;
+  readonly resetCount: number;
+  readonly positionSigmaM: number | null;
+}
+
+export interface EstimatorStepResult {
+  readonly state: EstimatorState;
+  readonly measurement: Measurement;
+  readonly diagnostics: EstimatorDiagnostics;
 }
