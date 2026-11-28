@@ -44,6 +44,7 @@ export interface ControlCallbacks {
   onResetGains(): void;
   onDisturbance(settings: ViewerDisturbanceSettings): void;
   onPayload(payload: PayloadSpec | null): void;
+  onCopyLink(): void;
 }
 
 export interface ControlsView {
@@ -101,6 +102,11 @@ function createControls(
   title.className = "panel-title";
   title.innerHTML = "Windbench <small>cascaded PID viewer</small>";
   element.appendChild(title);
+
+  const copyLink = makeButton("Copy link", "Copy a URL for this configuration");
+  copyLink.className = "wide-button";
+  copyLink.addEventListener("click", () => callbacks.onCopyLink());
+  element.appendChild(copyLink);
 
   const status = document.createElement("div");
   status.id = "viewer-status";

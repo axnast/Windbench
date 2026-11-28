@@ -45,6 +45,8 @@ import {
   type SimulationPlant,
 } from "./sim/runner";
 import { createControls, type ControlsView } from "./ui/controls";
+import { installUrlSync, loadUrlState } from "./state/urlSync";
+import { serializeViewerUrlState, type ViewerUrlStateV1 } from "./state/urlState";
 import { createHud } from "./ui/hud";
 import {
   applyParamValue,
@@ -62,14 +64,23 @@ if (app === null) {
   throw new Error("Missing #app root element");
 }
 
+const initialUrl = loadUrlState();
 const config = makeHex({ groundPlane: true });
 const presetBase = defaultControllerParams(config);
-let params: ControllerParams = presetBase;
-let settings: ViewerDisturbanceSettings = DEFAULT_VIEWER_DISTURBANCE;
+let params: ControllerParams = initialUrl?.gains ?? presetBase;
+let settings: ViewerDisturbanceSettings = initialUrl?.disturbance ?? DEFAULT_VIEWER_DISTURBANCE;
 let plant: SimulationPlant = buildViewerPlant(config, params, settings);
+const initialMission =
+  initialUrl?.mission !== null && initialUrl?.mission !== undefined
+    ? MISSIONS[initialUrl.mission]
+    : MISSIONS.hover;
 let state = createSimulation(
-  plant, MISSIONS.hover, undefined, buildDisturbanceParams(settings),
+  plant, initialMission, initialUrl?.view.trailCapacity, buildDisturbanceParams(settings),
 );
+if (initialUrl !== null) {
+  state = { ...state, speed: initialUrl.speed, setpoint: initialUrl.setpoint };
+}
+let activePreset: PresetId | "custom" = initialUrl?.preset ?? "m3-default";
 
 const viewer = createViewerScene(app);
 const drone = buildDroneModel(config);
@@ -89,8 +100,8 @@ const cameraRig = createCameraRig(
   drone.group.position.clone(),
 );
 
-let follow = false;
-let showAxes = true;
+let follow = initialUrl?.view.follow ?? false;
+let showAxes = initialUrl?.view.axes ?? true;
 let lastTime = performance.now();
 let lastStatusTime = 0;
 let lastPlotsTime = 0;
@@ -106,11 +117,34 @@ function applyParams(next: ControllerParams, rescale: boolean): void {
   controls.setParams(params);
 }
 
+function currentUrlState(): ViewerUrlStateV1 {
+  return {
+    v: 1,
+    mission: state.mission?.mission.id ?? null,
+    speed: state.speed,
+    setpoint: state.setpoint,
+    preset: activePreset,
+    gains: params,
+    disturbance: settings,
+    view: {
+      follow,
+      axes: showAxes,
+      trailCapacity: state.trail.capacity,
+    },
+  };
+}
+
+let urlSync: { readonly notify: () => void } | null = null;
+function notifyUrl(): void {
+  urlSync?.notify();
+}
+
 const controls: ControlsView = createControls(app, params, {
   onMission(mission): void {
     state = selectMission(state, plant, mission);
     controls.setMission(mission.id);
     controls.setWaypoint(state.setpoint);
+    notifyUrl();
   },
   onPause(paused): void {
     state = setPaused(state, paused);
@@ -127,10 +161,12 @@ const controls: ControlsView = createControls(app, params, {
     state = resetSimulation(state, plant);
     controls.setMission(state.mission?.mission.id ?? null);
     controls.setWaypoint(state.setpoint);
+    notifyUrl();
   },
   onSpeed(speed): void {
     state = setSpeed(state, speed);
     controls.setSpeed(state.speed);
+    notifyUrl();
   },
   onAltitude(altitude): void {
     const setpoint: Setpoint = {
@@ -144,6 +180,7 @@ const controls: ControlsView = createControls(app, params, {
     state = setManualSetpoint(state, setpoint);
     controls.setMission(null);
     controls.setWaypoint(setpoint);
+    notifyUrl();
   },
   onYaw(yawRadians): void {
     const setpoint: Setpoint = {
@@ -157,16 +194,19 @@ const controls: ControlsView = createControls(app, params, {
     state = setManualSetpoint(state, setpoint);
     controls.setMission(null);
     controls.setWaypoint(setpoint);
+    notifyUrl();
   },
   onFollow(next): void {
     follow = next;
     controls.setFollow(follow);
+    notifyUrl();
   },
   onShowAxes(visible): void {
     showAxes = visible;
     drone.axes.visible = showAxes;
     legend.setVisible(showAxes);
     controls.setShowAxes(showAxes);
+    notifyUrl();
   },
   onTrailCapacity(capacity): void {
     viewer.scene.remove(trail.line);
@@ -174,32 +214,55 @@ const controls: ControlsView = createControls(app, params, {
     state = withTrailCapacity(state, capacity);
     trail = createTrail(capacity);
     viewer.scene.add(trail.line);
+    notifyUrl();
   },
   onSlider(id: ParamKey, value): void {
     const next = applyParamValue(params, id, value);
     // Keep ki·integral constant so the live change is bumpless.
     applyParams(next, isKiSlider(id));
+    activePreset = CUSTOM_PRESET_ID;
     controls.setPreset(CUSTOM_PRESET_ID);
+    notifyUrl();
   },
   onPreset(id: PresetId): void {
     applyParams(presetParams(presetBase, id), true);
+    activePreset = id;
     controls.setPreset(id);
+    notifyUrl();
   },
   onResetGains(): void {
     applyParams(presetBase, true);
+    activePreset = "m3-default";
     controls.setPreset("m3-default");
+    notifyUrl();
   },
   onDisturbance(next): void {
     settings = next;
     plant = buildViewerPlant(config, params, settings);
     state = withDisturbance(state, plant, buildDisturbanceParams(next));
+    notifyUrl();
   },
   onPayload(payload): void {
     settings = { ...settings, payload };
     plant = buildViewerPlant(config, params, settings);
     state = installPayload(state, plant, buildDisturbanceParams(settings));
+    notifyUrl();
+  },
+  onCopyLink(): void {
+    const encoded = serializeViewerUrlState(currentUrlState());
+    if (encoded === null) {
+      controls.setStatus("Link too long");
+      return;
+    }
+    const url = `${window.location.origin}${window.location.pathname}#s=${encoded}`;
+    void navigator.clipboard.writeText(url).then(
+      () => controls.setStatus("Link copied"),
+      () => controls.setStatus("Copy failed"),
+    );
   },
 });
+
+urlSync = installUrlSync(currentUrlState);
 
 // HUD and plots share a flex column so a taller HUD pushes the plots down
 // instead of overlapping them.
@@ -209,9 +272,16 @@ app.appendChild(rightColumn);
 const hud = createHud(rightColumn);
 const plots = createPlotsPanel(rightColumn, config.motors.length);
 
-controls.setMission(MISSIONS.hover.id);
+controls.setMission(initialUrl?.mission ?? MISSIONS.hover.id);
 controls.setPaused(false);
-controls.setSpeed(1);
+controls.setSpeed(state.speed);
+controls.setFollow(follow);
+controls.setShowAxes(showAxes);
+controls.setWaypoint(state.setpoint);
+controls.setDisturbance(settings);
+controls.setPreset(activePreset);
+drone.axes.visible = showAxes;
+legend.setVisible(showAxes);
 
 // Click the ground plane to command a waypoint; dragging orbits the camera.
 const raycaster = new THREE.Raycaster();
