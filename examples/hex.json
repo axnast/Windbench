@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "example-hex",
+  "mass": 1.5,
+  "armLength": 0.25,
+  "rotorCount": 6,
+  "kT": 1e-5,
+  "kQ": 1.5e-7,
+  "maxOmega": 1000,
+  "minOmega": 0,
+  "motorTimeConstant": 0.05,
+  "groundPlane": false
+}

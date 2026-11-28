@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "example-octo",
+  "mass": 3.0,
+  "armLength": 0.32,
+  "rotorCount": 8,
+  "kT": 1e-5,
+  "kQ": 1.5e-7,
+  "maxOmega": 1200,
+  "minOmega": 0,
+  "motorTimeConstant": 0.06,
+  "drag": {
+    "linear": [0.3, 0.3, 0.45],
+    "quadratic": [0.02, 0.02, 0.03]
+  },
+  "groundPlane": false
+}
