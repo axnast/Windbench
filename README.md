@@ -105,6 +105,12 @@ reaction-curve PI (rate only) or the committed autotuned gains straight from
 variants that hard-fail are not offered. See [docs/viewer.md](docs/viewer.md)
 for the runner, coordinate mapping and deployment details.
 
+## Architecture
+
+Module map, one-step data-flow diagram, purity/determinism boundary, pinned
+invariants, testing strategy and extension points:
+[docs/architecture.md](docs/architecture.md).
+
 ## Baseline results
 
 True-position RMS (m): mean [min, max] over **five development seeds 1–5**,
