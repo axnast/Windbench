@@ -38,6 +38,7 @@ import {
   type MotorConfig,
   type MultirotorConfig,
 } from "./config";
+import { mixerPlanFor } from "./mixerPlan";
 import { clampMotorCommand, motorThrust } from "./motors";
 
 /** Wrench in the body frame: total thrust (N) and torque (N·m), Z-Y-X axes. */
@@ -112,8 +113,8 @@ function assertValidWrench(wrench: Wrench): void {
   }
 }
 
-/** Unvalidated 4×N allocation matrix. */
-function buildAllocationMatrix(config: MultirotorConfig): number[][] {
+/** Unvalidated 4×N allocation matrix. Shared with the mixer-plan cache. */
+export function buildAllocationMatrix(config: MultirotorConfig): number[][] {
   const row0: number[] = [];
   const row1: number[] = [];
   const row2: number[] = [];
@@ -208,7 +209,7 @@ function invert4(matrix: readonly number[]): number[] {
 }
 
 /** Unvalidated mixer matrix M = Aᵀ(AAᵀ)⁻¹, N rows of 4 columns. */
-function buildMixerMatrix(config: MultirotorConfig): number[][] {
+export function buildMixerMatrix(config: MultirotorConfig): number[][] {
   const a = buildAllocationMatrix(config);
   const count = config.motors.length;
   const gram = new Array<number>(16).fill(0);
@@ -311,10 +312,10 @@ function largestFeasibleScale(feasible: (alpha: number) => boolean): number {
 
 /** Result of applying A to an array of per-motor thrusts. */
 function applyAllocation(
-  config: MultirotorConfig,
+  allocation: readonly (readonly number[])[],
   thrusts: readonly number[],
 ): Wrench {
-  const rows = buildAllocationMatrix(config);
+  const rows = allocation;
   const out = [0, 0, 0, 0];
   for (let row = 0; row < 4; row++) {
     let sum = 0;
@@ -336,7 +337,8 @@ export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult
   const torqueY = wrench[2];
   const torqueZ = wrench[3];
   const count = config.motors.length;
-  const mixer = buildMixerMatrix(config);
+  const plan = mixerPlanFor(config);
+  const mixer = plan.mixer;
 
   const limits = config.motors.map(thrustLimits);
   const thrustMin = limits.reduce((sum, limit) => sum + limit.min, 0);
@@ -417,7 +419,7 @@ export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult
   const actualThrusts = config.motors.map((motor, index) =>
     motorThrust(at(motorSpeeds, index), motor),
   );
-  const achieved = applyAllocation(config, actualThrusts);
+  const achieved = applyAllocation(plan.allocation, actualThrusts);
 
   const saturated =
     clampedThrust !== requestedThrust ||
