@@ -14,9 +14,11 @@ function measure(workers: number): Promise<{ wallMs: number; stepsPerSecond: num
   const start = performance.now();
   const done = Array.from({ length: workers }, () =>
     new Promise<void>((resolve, reject) => {
-      const worker = new Worker(new URL("./lib/rolloutWorker.ts", import.meta.url), {
-        workerData: STEPS_PER_WORKER,
-        execArgv: ["--import", "tsx"],
+      const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
+        workerData: {
+          stepsPerWorker: STEPS_PER_WORKER,
+          workerModule: new URL("./lib/rolloutWorker.ts", import.meta.url).href,
+        },
       });
       worker.on("message", () => resolve());
       worker.on("error", reject);

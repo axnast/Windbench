@@ -104,9 +104,11 @@ await new Promise<void>((resolve, reject) => {
     while (active < WORKERS && queue.length > 0) {
       const job = queue.shift()!;
       active++;
-      const worker = new Worker(new URL("./lib/exploreWorker.ts", import.meta.url), {
-        workerData: { ...job },
-        execArgv: ["--import", "tsx"],
+      const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
+        workerData: {
+          ...job,
+          workerModule: new URL("./lib/exploreWorker.ts", import.meta.url).href,
+        },
       });
       worker.on("message", (message: { id: number; metrics: RolloutMetrics }) => {
         results.set(message.id, message.metrics);

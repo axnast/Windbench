@@ -13,7 +13,9 @@ import { QUAT_IDENTITY } from "../../src/core/math/quat";
 import { makeHex } from "../../src/core/multirotor/config";
 import { simulateStep, type CoreState } from "../../src/core/simulation/loop";
 
-const steps = workerData as number;
+const steps =
+  (workerData as { stepsPerWorker?: number }).stepsPerWorker ??
+  (workerData as number);
 const config = makeHex({ groundPlane: false });
 const params = defaultControllerParams(config);
 const setpoint = { position: [0, 0, 5] as const, yaw: 0 };

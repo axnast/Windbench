@@ -113,9 +113,13 @@ function makePool(
   const slots: Slot[] = [];
   const queue: { job: { id: number; vector: readonly number[]; seeds: readonly number[] }; resolve: (value: Evaluation) => void }[] = [];
   for (let index = 0; index < WORKERS; index++) {
-    const worker = new Worker(new URL("./lib/costWorker.ts", import.meta.url), {
-      workerData: { baselineTable, steps, config },
-      execArgv: ["--import", "tsx"],
+    const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
+      workerData: {
+        baselineTable,
+        steps,
+        config,
+        workerModule: new URL("./lib/costWorker.ts", import.meta.url).href,
+      },
     });
     const slot: Slot = { worker, busy: false, resolve: null };
     worker.on("message", (result: Evaluation) => {

@@ -137,9 +137,10 @@ function runJobs(jobs: readonly Job[]): Promise<void> {
       while (active < WORKERS && queue.length > 0) {
         const job = queue.shift()!;
         active++;
-        const worker = new Worker(new URL("./lib/benchmarkWorker.ts", import.meta.url), {
-          workerData: {},
-          execArgv: ["--import", "tsx"],
+        const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
+          workerData: {
+            workerModule: new URL("./lib/benchmarkWorker.ts", import.meta.url).href,
+          },
         });
         worker.on("message", (message: { id: number; metrics: RolloutMetrics }) => {
           const found = jobs.find((candidate) => candidate.id === message.id)!;
