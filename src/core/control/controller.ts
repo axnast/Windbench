@@ -196,6 +196,30 @@ export function initialControllerState(): ControllerState {
   };
 }
 
+/** Per-axis PID configs are derived from immutable params; build them once. */
+interface RatePidConfigs {
+  readonly x: PidConfig;
+  readonly y: PidConfig;
+  readonly z: PidConfig;
+}
+
+const rateConfigCache = new WeakMap<ControllerParams, RatePidConfigs>();
+
+function rateConfigsFor(params: ControllerParams): RatePidConfigs {
+  let configs = rateConfigCache.get(params);
+  if (configs === undefined) {
+    const axisConfig = (axis: 0 | 1 | 2): PidConfig => ({
+      gains: params.rate.gains,
+      derivativeCutoff: params.rate.derivativeCutoff,
+      minOutput: -params.rate.maxAngularAcceleration[axis],
+      maxOutput: params.rate.maxAngularAcceleration[axis],
+    });
+    configs = { x: axisConfig(0), y: axisConfig(1), z: axisConfig(2) };
+    rateConfigCache.set(params, configs);
+  }
+  return configs;
+}
+
 export interface RateStepResult {
   readonly state: AxisPidState;
   /** Body-frame torque including the gyroscopic feedforward (N·m). */
@@ -227,26 +251,20 @@ export function rateStep(
     params.inertiaDiagonal[2] * omega[2],
   ];
   const gyroscopic = vec3Cross(omega, iOmega);
+  const configs = rateConfigsFor(params);
 
-  const stepAxis = (axis: 0 | 1 | 2): PidResult => {
-    const pidConfig: PidConfig = {
-      gains: params.rate.gains,
-      derivativeCutoff: params.rate.derivativeCutoff,
-      minOutput: -params.rate.maxAngularAcceleration[axis],
-      maxOutput: params.rate.maxAngularAcceleration[axis],
-    };
-    return pidStep(
+  const stepAxis = (axis: 0 | 1 | 2, pidConfig: PidConfig): PidResult =>
+    pidStep(
       state[axis],
       desiredRate[axis] - omega[axis],
       omega[axis],
       dt,
       pidConfig,
     );
-  };
 
-  const x = stepAxis(0);
-  const y = stepAxis(1);
-  const z = stepAxis(2);
+  const x = stepAxis(0, configs.x);
+  const y = stepAxis(1, configs.y);
+  const z = stepAxis(2, configs.z);
   const alpha: Vec3 = [x.output, y.output, z.output];
   return {
     state: [x.state, y.state, z.state],

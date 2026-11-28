@@ -40,6 +40,18 @@ import {
   windStep,
 } from "./wind";
 
+/** Motor kQ values are constant for an immutable config; avoid a map per step. */
+const motorKqCache = new WeakMap<MultirotorConfig, readonly number[]>();
+
+function motorKqOf(config: MultirotorConfig): readonly number[] {
+  let values = motorKqCache.get(config);
+  if (values === undefined) {
+    values = config.motors.map((motor) => motor.kQ);
+    motorKqCache.set(config, values);
+  }
+  return values;
+}
+
 export function validateDisturbanceParams(params: DisturbanceParams): void {
   if (!Number.isInteger(params.seed) || params.seed < 0 || params.seed > 0xffffffff) {
     throw new RangeError("seed must be a 32-bit unsigned integer");
@@ -99,7 +111,7 @@ export function disturbanceStep(
     state.battery,
     params.battery,
     motorSpeeds,
-    nominalConfig.motors.map((motor) => motor.kQ),
+    motorKqOf(nominalConfig),
     dt,
   );
 
