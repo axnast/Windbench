@@ -41,7 +41,10 @@ per wall second).
 | Robustness → `out/robustness.md` | `npm run tune:robustness` | dev 1–5 | ~25 min (derived) |
 | Ablation → `out/ablation.csv`, `out/ablation-report.md` | `npm run tune:ablation` | dev 1–5 | ~8 min (derived) |
 | Benchmark pre-flight → `out/benchmark-dev.csv` | `npm run benchmark -- --dev --steps 30000` | dev 1–5 | ~3–4 min (derived) |
-| Held-out benchmark → `out/benchmark.csv`, `out/benchmark.lock` | `npm run benchmark` **once**, or `npm run benchmark -- --allow-rerun` in your own clone | 1001–1020 | ~53 min (derived from 1,280 × 120 s rollouts); measured wall time was **not recorded** in the console log |
+| Held-out benchmark → `out/benchmark.csv`, `out/benchmark.lock` | `npm run benchmark` **once**, or `npm run benchmark -- --allow-rerun` in your own clone | 1001–1020 | 20.4 min (**measured** from the console log file timestamps: file created at start, last written at finish; 8 workers, laptop plugged in) |
+
+The earlier ~53 min figure was derived from 1,280 × 120 s rollouts; it was too
+high because the two failing ZN reaction-curve variants terminate early.
 
 The benchmark guard refuses a held-out rerun when either `out/benchmark.lock`
 or the tracked `docs/results/benchmark-heldout.lock.json` exists; `--allow-rerun`

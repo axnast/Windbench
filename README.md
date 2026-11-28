@@ -83,7 +83,8 @@ to `main`.
 
 [Live demo](https://axnast.github.io/multirotor-sim/) · [viewer notes](docs/viewer.md)
 
-![3D viewer with trail and live plots](docs/demo.gif)
+<!-- Add docs/demo.gif, then uncomment:
+     ![3D viewer with trail and live plots](docs/demo.gif) -->
 
 The viewer runs the same core simulator and cascaded controller at a fixed
 1 kHz. It shows the hex airframe built from its config, spin-direction-coloured
