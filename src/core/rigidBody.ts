@@ -131,17 +131,50 @@ export function derivatives(
   assertValidParams(params);
   assertFiniteVec3("forceWorld", inputs.forceWorld);
   assertFiniteVec3("torqueBody", inputs.torqueBody);
+  return derivativesWithModel(state, rigidBodyModel(params), inputs);
+}
 
-  const gravity = params.gravity ?? DEFAULT_GRAVITY;
-  const inertiaInverse = mat3Inverse(params.inertia);
-  const iOmega = mat3MulVec(params.inertia, state.angularVelocity);
+/**
+ * Precomputed constants for one rigid body. Inertia inverse and mass inverse
+ * are computed once instead of once per RK4 stage; the arithmetic in
+ * `derivativesWithModel` is otherwise identical to `derivatives`.
+ */
+export interface RigidBodyModel {
+  readonly mass: number;
+  readonly massInverse: number;
+  readonly gravity: Vec3;
+  readonly inertia: Mat3;
+  readonly inertiaInverse: Mat3;
+}
 
+export function rigidBodyModel(params: RigidBodyParams): RigidBodyModel {
+  assertValidParams(params);
+  return {
+    mass: params.mass,
+    massInverse: 1 / params.mass,
+    gravity: params.gravity ?? DEFAULT_GRAVITY,
+    inertia: params.inertia,
+    inertiaInverse: mat3Inverse(params.inertia),
+  };
+}
+
+/** Same expressions as `derivatives`, with constants precomputed. */
+export function derivativesWithModel(
+  state: RigidBodyState,
+  model: RigidBodyModel,
+  inputs: RigidBodyInputs = ZERO_INPUTS,
+): StateDerivative {
+  assertValidState(state);
+  assertFiniteVec3("forceWorld", inputs.forceWorld);
+  assertFiniteVec3("torqueBody", inputs.torqueBody);
+
+  const iOmega = mat3MulVec(model.inertia, state.angularVelocity);
   return {
     position: state.velocity,
-    velocity: vec3Add(vec3Scale(inputs.forceWorld, 1 / params.mass), gravity),
+    velocity: vec3Add(vec3Scale(inputs.forceWorld, model.massInverse), model.gravity),
     orientation: quatDerivative(state.orientation, state.angularVelocity),
     angularVelocity: mat3MulVec(
-      inertiaInverse,
+      model.inertiaInverse,
       vec3Sub(inputs.torqueBody, vec3Cross(state.angularVelocity, iOmega)),
     ),
   };

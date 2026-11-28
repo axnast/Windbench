@@ -43,7 +43,9 @@ import {
 } from "../math/quat";
 import { vec3Add, vec3Length, vec3Sub, type Vec3 } from "../math/vec3";
 import {
-  derivatives,
+  derivativesWithModel,
+  rigidBodyModel,
+  type RigidBodyModel,
   type RigidBodyState,
   type StateDerivative,
 } from "../rigidBody";
@@ -319,7 +321,13 @@ export function multirotorDerivatives(
   assertValidState(state, config);
   assertValidCommands(motorCommands, config);
   assertValidEnvironment(environment);
-  return evaluate(state, config, clampCommands(motorCommands, config), environment);
+  return evaluate(
+    state,
+    config,
+    clampCommands(motorCommands, config),
+    environment,
+    rigidBodyModel(rigidBodyParamsOf(config)),
+  );
 }
 
 /** Pre-validated derivative, used for every RK4 stage. */
@@ -328,6 +336,7 @@ function evaluate(
   config: MultirotorConfig,
   clampedCommands: readonly number[],
   environment: Environment,
+  model: RigidBodyModel,
 ): MultirotorDerivative {
   const qUnit = quatNormalize(state.body.orientation);
   const motor = computeMotorWrench(state.motorSpeeds, config);
@@ -339,7 +348,7 @@ function evaluate(
   );
   const forceWorld = quatRotateVector(qUnit, vec3Add(motor.forceBody, dragBody));
 
-  const body = derivatives(state.body, rigidBodyParamsOf(config), {
+  const body = derivativesWithModel(state.body, model, {
     forceWorld,
     torqueBody: motor.torqueBody,
   });
@@ -478,10 +487,11 @@ export function stepMultirotorDetailed(
   validateOnce(ground, validateGroundParams);
 
   const commands = clampCommands(motorCommands, config);
-  const k1 = evaluate(state, config, commands, environment);
-  const k2 = evaluate(addScaled(state, k1, dt / 2), config, commands, environment);
-  const k3 = evaluate(addScaled(state, k2, dt / 2), config, commands, environment);
-  const k4 = evaluate(addScaled(state, k3, dt), config, commands, environment);
+  const model = rigidBodyModel(rigidBodyParamsOf(config));
+  const k1 = evaluate(state, config, commands, environment, model);
+  const k2 = evaluate(addScaled(state, k1, dt / 2), config, commands, environment, model);
+  const k3 = evaluate(addScaled(state, k2, dt / 2), config, commands, environment, model);
+  const k4 = evaluate(addScaled(state, k3, dt), config, commands, environment, model);
 
   const next = addScaled(state, weightedDerivative(k1, k2, k3, k4), dt);
   const body: RigidBodyState = {
