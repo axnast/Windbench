@@ -10,8 +10,9 @@
  * and is the only mode where `--steps` is allowed.
  *
  * One-shot guard: a completed held-out run writes out/benchmark.lock with the
- * SHA-256 of data/tunedGains.json and the git commit. A later held-out run
- * refuses to start unless `--allow-rerun` is passed.
+ * SHA-256 of data/tunedGains.json and the git commit, and is also recorded in
+ * the tracked docs/results/benchmark-heldout.lock.json. Either record makes a
+ * later held-out run refuse to start unless `--allow-rerun` is passed.
  */
 
 import { execFileSync } from "node:child_process";
@@ -22,6 +23,12 @@ import { Worker } from "node:worker_threads";
 import { defaultControllerParams } from "../src/core/control/controller";
 import type { ControllerParams } from "../src/core/control/types";
 import { makeHex } from "../src/core/multirotor/config";
+import {
+  checkHeldOutGuard,
+  INVALID_BASELINE_TEXT,
+  isVariantValid,
+  TRACKED_RECORD_PATH,
+} from "../src/core/tuning/benchmarkGuard";
 import {
   DEV_SEEDS,
   FULL_STEPS,
@@ -67,9 +74,6 @@ function parseArgs(argv: readonly string[]): Cli {
     if (!Number.isSafeInteger(steps) || steps <= 0) {
       throw new Error("--steps must be a positive integer");
     }
-  }
-  if (!dev && steps !== FULL_STEPS) {
-    throw new Error("--steps is dev-only; held-out runs must use the full 120 s horizon");
   }
   return { dev, allowRerun, steps };
 }
@@ -162,11 +166,15 @@ function runJobs(jobs: readonly Job[]): Promise<void> {
 
 async function main(): Promise<void> {
   mkdirSync("out", { recursive: true });
-  if (!cli.dev && existsSync(LOCK_PATH) && !cli.allowRerun) {
-    throw new Error(
-      `${LOCK_PATH} exists: refusing to run held-out seeds again without --allow-rerun`,
-    );
-  }
+  const guard = checkHeldOutGuard({
+    dev: cli.dev,
+    allowRerun: cli.allowRerun,
+    steps: cli.steps,
+    fullSteps: FULL_STEPS,
+    outputLockExists: existsSync(LOCK_PATH),
+    trackedRecordExists: existsSync(TRACKED_RECORD_PATH),
+  });
+  if (!guard.allowed) throw new Error(guard.message);
 
   console.log(
     `mode=${cli.dev ? "dev pre-flight" : "HELD-OUT"}; ` +
@@ -192,11 +200,12 @@ async function main(): Promise<void> {
   // A baseline that hard-fails has no valid RMS: it is printed as such and
   // excluded from ratios and the geometric-mean headline entirely.
   const valid = VARIANTS.map((_, variant) =>
-    [...BENCHMARK_SCENARIOS, ...SECONDARY].every((key) =>
-      SEEDS.every((seed) => results[variant]!.get(keyOf(variant, key, seed))!.failure === null),
+    isVariantValid(
+      [...BENCHMARK_SCENARIOS, ...SECONDARY].flatMap((key) =>
+        SEEDS.map((seed) => results[variant]!.get(keyOf(variant, key, seed))!),
+      ),
     ),
   );
-  const INVALID_TEXT = "fails (no valid RMS)";
   const csv = ["variant,scenario,seed,rms_m,rms_20_60,rms_90_120,overshoot_m,settling_s,ise,max_tilt_rad,saturation_steps,jitter,contact_steps,failure"];
   for (let variant = 0; variant < VARIANTS.length; variant++) {
     for (const key of [...BENCHMARK_SCENARIOS, ...SECONDARY]) {
@@ -232,7 +241,7 @@ async function main(): Promise<void> {
   console.log("|---|---:|---:|");
   for (let baseIndex = 0; baseIndex < VARIANTS.length - 1; baseIndex++) {
     if (!valid[baseIndex]) {
-      console.log(`| ${VARIANTS[baseIndex]!.label} | ${INVALID_TEXT} | excluded |`);
+      console.log(`| ${VARIANTS[baseIndex]!.label} | ${INVALID_BASELINE_TEXT} | excluded |`);
       continue;
     }
     const { ratio, ci } = headlineFor(baseIndex, HEADLINE_SCENARIOS);
@@ -244,7 +253,7 @@ async function main(): Promise<void> {
   console.log("|---|---:|---:|");
   for (let baseIndex = 0; baseIndex < VARIANTS.length - 1; baseIndex++) {
     if (!valid[baseIndex]) {
-      console.log(`| ${VARIANTS[baseIndex]!.label} | ${INVALID_TEXT} | excluded |`);
+      console.log(`| ${VARIANTS[baseIndex]!.label} | ${INVALID_BASELINE_TEXT} | excluded |`);
       continue;
     }
     const { ratio, ci } = headlineFor(baseIndex, BENCHMARK_SCENARIOS);
@@ -261,7 +270,7 @@ async function main(): Promise<void> {
   for (let baseIndex = 0; baseIndex < VARIANTS.length - 1; baseIndex++) {
     for (const key of DETERMINISTIC_SCENARIOS) {
       if (!valid[baseIndex]) {
-        console.log(`| ${VARIANTS[baseIndex]!.label} | ${key} | ${INVALID_TEXT} | excluded | - | - | - |`);
+        console.log(`| ${VARIANTS[baseIndex]!.label} | ${key} | ${INVALID_BASELINE_TEXT} | excluded | - | - | - |`);
         continue;
       }
       const tunedRms = rms(tunedIndex, key);
@@ -282,7 +291,7 @@ async function main(): Promise<void> {
   console.log("|---|---|---:|---:|---:|---:|");
   for (let baseIndex = 0; baseIndex < VARIANTS.length - 1; baseIndex++) {
     if (!valid[baseIndex]) {
-      console.log(`| ${VARIANTS[baseIndex]!.label} | all | ${INVALID_TEXT} | - | excluded | - |`);
+      console.log(`| ${VARIANTS[baseIndex]!.label} | all | ${INVALID_BASELINE_TEXT} | - | excluded | - |`);
       continue;
     }
     for (const key of BENCHMARK_SCENARIOS) {
@@ -305,7 +314,7 @@ async function main(): Promise<void> {
   console.log("|---|" + VARIANTS.map(() => "---:").join("|") + "|");
   for (const key of BENCHMARK_SCENARIOS) {
     const cells = VARIANTS.map((_, variant) => {
-      if (!valid[variant]) return INVALID_TEXT;
+      if (!valid[variant]) return INVALID_BASELINE_TEXT;
       const rows = SEEDS.map((seed) => results[variant]!.get(keyOf(variant, key, seed))!);
       return `${mean(rows.map((row) => row.rms)).toFixed(3)} / ${mean(rows.map((row) => row.earlyRms)).toFixed(3)} / ${mean(rows.map((row) => row.lateRms)).toFixed(3)}`;
     });
@@ -318,7 +327,7 @@ async function main(): Promise<void> {
   for (let variant = 0; variant < VARIANTS.length; variant++) {
     for (const key of SECONDARY) {
       if (!valid[variant]) {
-        console.log(`| ${VARIANTS[variant]!.label} | ${key} | ${INVALID_TEXT} | - | - | - | - | - | - |`);
+        console.log(`| ${VARIANTS[variant]!.label} | ${key} | ${INVALID_BASELINE_TEXT} | - | - | - | - | - | - |`);
         continue;
       }
       const rows = SEEDS.map((seed) => results[variant]!.get(keyOf(variant, key, seed))!);

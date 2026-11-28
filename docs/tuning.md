@@ -271,10 +271,14 @@ Run on **2026-11-28** from commit `3a2bf0e` with `data/tunedGains.json` SHA-256
 unchanged since the pre-run dev work). 20 held-out seeds, 120 s horizon, 1,280
 rollouts, 10,000 **paired** bootstrap resamples (seed indices resampled jointly
 across scenarios). The verbatim console record is
-`docs/results/benchmark-heldout-console.txt`; the per-rollout data is
-`out/benchmark.csv`. The benchmark is one-shot: `out/benchmark.lock` records
-the run, and any re-run requires `--allow-rerun` and must be reported as a
-second attempt. The robustness block used only the first five held-out seeds
+`docs/results/benchmark-heldout-console.txt` (UTF-16, with a UTF-8 copy at
+`docs/results/benchmark-heldout-console.utf8.txt`); the per-rollout data was
+`out/benchmark.csv` and is now frozen as
+`docs/results/benchmark-heldout.csv`. The benchmark is one-shot: both
+`out/benchmark.lock` and the tracked
+`docs/results/benchmark-heldout.lock.json` record the run, and either lock
+refuses a further held-out run unless `--allow-rerun` is passed. Any such
+re-run must be reported as a second attempt. The robustness block used only the first five held-out seeds
 (1001-1005); all other tables use all 20.
 
 ### Headline (pre-held-out amendment): geometric mean tuned/baseline RMS, four stochastic gust scenarios (light, moderate, gusty, strong)
