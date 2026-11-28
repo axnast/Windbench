@@ -3,10 +3,11 @@
 A multirotor flight simulator with a cascaded PID controller and an
 automatic PID tuner.
 
-> **Status:** Milestone 5 (disturbances) is complete. The core is pure,
-> deterministic TypeScript. `npm test` runs the fast suite and `npm run
-> test:slow` runs the seeded 120 s statistics; run them for the current counts.
-> No autotuner yet; see the roadmap.
+> **Status:** Milestone 6 (autotuner and held-out benchmark) is complete. The
+> core is pure, deterministic TypeScript. `npm test` runs the fast suite and
+> `npm run test:slow` runs the seeded 120 s statistics; run them for current
+> counts. The held-out benchmark is **one-shot** behind `out/benchmark.lock`;
+> see [Results](#results-m6) and [docs/tuning.md](docs/tuning.md).
 
 <!-- Plot placeholder: once the PNG exists, replace this comment with
      ![Hover, takeoff and roll-pulse trace](docs/hover-demo.png) -->
@@ -28,8 +29,9 @@ automatic PID tuner.
       filtered derivative, anti-windup, waypoints
 - [x] **M4 — 3D viewer:** Three.js scene, trail, live plots, gain sliders
 - [x] **M5 — Disturbances:** wind gusts, sensor noise, battery sag, payload shift
-- [ ] **M6–7 — Autotuner:** step-response scoring, CMA-ES / Bayesian
-      optimisation, Ziegler–Nichols baseline, before/after comparison
+- [x] **M6 — Autotuner:** step-response scoring, CMA-ES optimisation,
+      Ziegler–Nichols baselines, one-shot held-out before/after comparison
+- [ ] **M7 — Bayesian optimisation:** not started
 - [ ] **Polish:** README GIF, "tune your own drone" config
 
 ## Install (development)
@@ -97,8 +99,11 @@ set a waypoint, adjust the altitude/yaw sliders, change gain sliders live, or
 pick a speed from 0.25× to 4×. `Space` pauses, `S` steps one millisecond,
 `R` resets the flight, `F` toggles follow camera and `A` toggles the body axes.
 Gain changes are bumpless: stored integrals are rescaled so `ki·integral` is
-preserved. See [docs/viewer.md](docs/viewer.md) for the runner, coordinate
-mapping and deployment details.
+preserved. The **Preset** selector loads M3 default, ZN ultimate-gain, ZN
+reaction-curve PI (rate only) or the committed autotuned gains straight from
+`data/*.json`; moving any slider switches the selector to *Custom*. The two ZN
+variants that hard-fail are not offered. See [docs/viewer.md](docs/viewer.md)
+for the runner, coordinate mapping and deployment details.
 
 ## Baseline results
 
@@ -140,6 +145,92 @@ five paired differences is negative. Seeds 1–5 are development seeds; M6 will
 pre-register the mean RMS over [20, 120] s per scenario on held-out seeds
 1001–1020, compared by paired differences against all three references. See
 [docs/disturbances.md](docs/disturbances.md) for the statistics and caveats.
+
+## Results (M6)
+
+**Headline:** geometric mean tuned/default true-position RMS over the four
+stochastic gust scenarios (light, moderate, gusty, strong) on held-out seeds
+1001–1020 is **0.2017 [0.1959, 0.2092]** (paired bootstrap 95% CI, 10,000
+resamples) — about **5× lower RMS** than M5 default. Every paired CI excludes
+zero and 100% of seeds improved. Run on 2026-11-28 from commit `3a2bf0e` with
+`data/tunedGains.json` SHA-256
+`3fff4a67fb4070b755f9d435de476a440035c331711951b76f3fea685c6a9ea1`.
+Full tables: [docs/tuning.md](docs/tuning.md) and
+[the verbatim console record](docs/results/benchmark-heldout-console.txt).
+
+### Headline vs each baseline
+
+| baseline | tuned/default RMS | 95% CI |
+|---|---:|---:|
+| M3 gate | 0.2008 | [0.1950, 0.2079] |
+| M5 default | 0.2017 | [0.1959, 0.2092] |
+| gate off (reference) | 0.2580 | [0.2481, 0.2697] |
+| ZN ultimate-gain | 0.2039 | [0.1981, 0.2115] |
+| ZN reaction-curve PID | fails (no valid RMS) | excluded |
+| ZN reaction-curve PI | fails (no valid RMS) | excluded |
+| ZN reaction-curve PI (rate only) | 0.2019 | [0.1957, 0.2098] |
+
+### Secondary: all six scenarios
+
+| baseline | tuned/default RMS | 95% CI |
+|---|---:|---:|
+| M3 gate | 0.0729 | [0.0713, 0.0748] |
+| M5 default | 0.0868 | [0.0850, 0.0892] |
+| gate off (reference) | 0.1128 | [0.1096, 0.1166] |
+| ZN ultimate-gain | 0.0820 | [0.0802, 0.0842] |
+| ZN reaction-curve PI (rate only) | 0.0864 | [0.0845, 0.0889] |
+
+The two ZN reaction-curve variants hard-fail and are excluded. constant5 and
+mass20 are reported separately (M5 default): tuned/default RMS **0.0057**
+[0.0055, 0.0060] and **0.0452** [0.0446, 0.0457], with 100% of seeds improved;
+they are deterministic apart from sensor noise and dominated by integrator trim
+speed, so the much smaller all-six mean is not the headline.
+
+### Costs and caveats
+
+- Both windows are reported: tuned/default RMS is 0.126–0.226 in [20,60] s
+  (4.4–7.9× better) but 0.287–0.312 in [90,120] s (≈3.4× better). The integrator
+  trims the mean wind sooner; the late window is gust/authority-limited.
+- ZN could not tune the position loop (no finite ultimate gain for a P-only loop
+  on a double integrator), so its position gains stay at defaults; its wind
+  results match the default and it is not a stronger gust baseline.
+- Tuned gusty and strong RMS are nearly equal (0.921 vs 0.927 m) against the
+  default's 3.551 vs 4.650 m: near the 30° tilt / 6 m/s² command limits.
+- Costs: jitter 0.172 vs 0.052 rad/s, peak motor rate ~3.5× (dev exploratory),
+  5 m step overshoot 0.067 vs 0.045 m, peak step tilt 22.6° vs 5.6°. Dev
+  exploration found ×2 sensor jitter 0.347 rad/s, mismatch step RMS up to 2.8×
+  worse (still below default's nominal 0.0190 m in absolute terms), and latency
+  up to 100 ms tolerated with larger overshoot. All exploratory numbers use dev
+  seeds; held-out seeds are spent.
+- Result is bound-limited: position kp is exactly at its upper bound 1.0 and ki
+  is 0.198162, within 2% of the 0.2 upper bound.
+- The pre-registered "five stochastic scenarios" was ambiguous; the four gust
+  scenarios were chosen **after dev ratios were known** as the less favourable
+  definition, before the held-out run.
+- Held-out seeds use the same wind process and +x mean direction as dev seeds:
+  they test different realizations, not other wind types. Plant constants are
+  placeholders, actuator latency is zero, there are no ESC/motor current limits
+  and no hardware validation. Square settling is omitted (a four-leg path never
+  settles); step settling is retained.
+
+### Deviations and reproduction
+
+Pre-run amendments 1–8, deviations a–e, the headline amendment and the
+dev-only robustness/ablation grids are documented in
+[docs/tuning.md](docs/tuning.md). No candidate was re-selected after the
+held-out run.
+
+```bash
+npm run tune:baselines    # dev seeds 1-5 baseline costs
+npm run tune:robustness   # exploratory dev robustness grid
+npm run tune:ablation     # exploratory dev gain attribution
+npm run benchmark -- --dev --steps 30000   # pre-flight; dev seeds, no lock
+npm run benchmark         # held-out run, ONCE; writes out/benchmark.lock
+```
+
+A completed held-out run records the gains SHA-256, git commit, seeds and
+headline configuration in `out/benchmark.lock`; a further held-out run is
+refused without `--allow-rerun` and must be reported as a second attempt.
 
 ## Project layout
 
