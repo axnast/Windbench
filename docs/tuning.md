@@ -465,6 +465,46 @@ invalidate the committed candidate and require a second held-out attempt.
 user-facing tables (the raw console record keeps it). Step settling is kept.
 
 
+### Exploratory gain attribution (dev seeds 1-5, full 120 s)
+
+The per-rollout data is `out/ablation.csv` (generated, gitignored).
+No candidate was re-selected from this table; it only attributes the held-out
+result to the position loop versus the inner loops.
+
+Post-hoc, not pre-registered; no candidate was selected from it. A = default + tuned position kp/ki only; B = default + all tuned position gains and separation; C = committed full tuned vector.
+
+| variant | four-gust ratio vs default | ratio CI | constant5 RMS | mass20 RMS | step overshoot | step settling | step jitter | peak motor rate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5 default | 1.0000 | [1.0000, 1.0000] | 1.307 | 2.227 | 0.0421 | 14.00 | 0.052 | 266 |
+| A: kp+ki only | 0.5733 | [0.4813, 0.6622] | 0.075 | 0.094 | 3.2693 | 120.00 | 0.053 | 280 |
+| B: position loop | 0.3079 | [0.2908, 0.3306] | 0.046 | 0.097 | 1.5746 | 120.00 | 0.067 | 335 |
+| C: full tuned | 0.2007 | [0.1926, 0.2087] | 0.008 | 0.093 | 0.0645 | 5.56 | 0.172 | 923 |
+
+### Exploratory step mismatch (dev seeds 1-5, like-for-like, post-hoc)
+Same step scenario and plant overrides for default and tuned; labelled exploratory because held-out seeds are spent.
+
+| mismatch | default step RMS | / nominal | tuned step RMS | / nominal |
+|---|---:|---:|---:|---:|
+| mass +10% | 1.1364 | 62.843x | 0.0081 | 2.550x |
+| mass -10% | 1.1210 | 61.993x | 0.0076 | 2.400x |
+| kT -10% | 1.3251 | 73.274x | 0.0094 | 2.975x |
+| kT +10% | 0.9719 | 53.747x | 0.0050 | 1.588x |
+| tau +30% | 0.0183 | 1.013x | 0.0032 | 1.003x |
+
+**Reading the ablation.** Position kp/ki alone accounts for a four-gust ratio
+of 0.5733 (about 43 % lower RMS than default); adding position kd and the tuned
+separation gives 0.3079 (69 % lower); the committed full vector gives 0.2007
+(80 % lower). Roughly half of the log-improvement therefore comes from the two
+position gains and the rest from position kd/separation plus the inner loops.
+A and B are **not viable controllers on their own**: their 5 m step overshoot is
+3.27 m and 1.57 m and neither settles within 120 s. Jitter stays near default
+for A and B (0.053 and 0.067 rad/s) and reaches 0.172 only in C, so the inner
+loops buy the step behaviour at a motor-activity cost. In the like-for-like
+mismatch run, default step RMS rises to 54–73× its dev nominal under mass ±10 %
+and kT ±10 % (1.01× for tau +30 %), while tuned rises 1.6–3.0× but stays at
+0.0050–0.0094 m absolute, below the default's dev nominal of 0.0181 m. This is
+dev-only and post-hoc; held-out seeds were not reused.
+
 ## Scope and fixed controller structure
 
 Not in scope: new physics, new disturbance models, controller structure changes.
@@ -688,6 +728,7 @@ npm run zn                 # regenerate ZN baselines and log
 npm run tune:probe         # one full default evaluation, breakdown + timing
 npm run tune:baselines     # score default + both ZN variants on dev seeds 1-5
 npm run tune:robustness    # exploratory latency/noise/wind/mismatch grid (dev seeds only)
+npm run tune:ablation      # exploratory gain attribution (dev seeds only)
 npm run tune -- --max-evals 20 --steps 2000   # smoke test only
 npm run tune               # start: 750 evaluations
 npm run tune:resume        # continue from out/autotune_checkpoint.json
