@@ -1,5 +1,6 @@
 /** DOM panel holding the three live canvas plots. */
 
+import { magnitudeSpectrum } from "../../core/signal/fft";
 import type { SimulationState } from "../sim/runner";
 import { ringToArray } from "../sim/ringBuffer";
 import type { TelemetrySample } from "../sim/telemetry";
@@ -71,10 +72,26 @@ export function createPlotsPanel(
   header.appendChild(windowSelect);
   element.appendChild(header);
 
+  const spectrumSelect = document.createElement("select");
+  for (const [id, label] of [
+    ["error", "Position error"],
+    ["roll", "Roll rate"],
+    ["pitch", "Pitch rate"],
+    ["yaw", "Yaw rate"],
+    ["motor", "Motor 1"],
+  ] as const) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = label;
+    spectrumSelect.appendChild(option);
+  }
+  header.appendChild(spectrumSelect);
+
   const positionCanvas = document.createElement("canvas");
   const attitudeCanvas = document.createElement("canvas");
   const motorCanvas = document.createElement("canvas");
-  for (const canvas of [positionCanvas, attitudeCanvas, motorCanvas]) {
+  const spectrumCanvas = document.createElement("canvas");
+  for (const canvas of [positionCanvas, attitudeCanvas, motorCanvas, spectrumCanvas]) {
     canvas.className = "plot-canvas";
     element.appendChild(canvas);
   }
@@ -167,6 +184,44 @@ export function createPlotsPanel(
           unit: "rad/s",
           minSpan: 100,
           series: motorSeries,
+        }),
+      );
+
+      const spectrumWindow = samples.filter((sample) => sample.t >= now - windowSeconds);
+      const signal = spectrumSelect.value;
+      const values = spectrumWindow.map((sample) => {
+        if (signal === "error") {
+          return Math.hypot(
+            sample.position[0] - sample.positionSp[0],
+            sample.position[1] - sample.positionSp[1],
+            sample.position[2] - sample.positionSp[2],
+          );
+        }
+        if (signal === "motor") return sample.motorSpeeds[0] ?? 0;
+        const axis = signal === "roll" ? 0 : signal === "pitch" ? 1 : 2;
+        return sample.bodyRates[axis] ?? 0;
+      });
+      const spectrum = magnitudeSpectrum(values, {
+        sampleRate: 50,
+        window: "hann",
+        detrend: true,
+        padToPowerOfTwo: true,
+      });
+      const spectrumPoints = Array.from(spectrum.frequencies, (frequency, index) => ({
+        t: frequency,
+        value: spectrum.magnitudes[index] ?? 0,
+      }));
+      drawPlotFrame(
+        spectrumCanvas,
+        buildPlotFrame({
+          width: spectrumCanvas.clientWidth,
+          height: spectrumCanvas.clientHeight,
+          now: spectrum.sampleRate / 2,
+          windowSeconds: spectrum.sampleRate / 2,
+          title: "Spectrum (50 Hz telemetry)",
+          unit: "mag",
+          minSpan: 0.01,
+          series: [series("spectrum", signal, "#38bdf8", false, false, spectrumPoints)],
         }),
       );
     },
