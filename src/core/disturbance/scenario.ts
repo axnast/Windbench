@@ -7,6 +7,7 @@
 
 import { batteryParams, REALISTIC_PACK, type BatteryPack } from "./battery";
 import { DEFAULT_SENSOR_PARAMS } from "./noise";
+import type { RawSensorParams } from "../sensing/types";
 import type {
   BatteryParams,
   DisturbanceParams,
@@ -47,6 +48,8 @@ export interface ScenarioOptions {
   readonly sensorScale?: number;
   /** Overrides the scenario's mean-wind direction; undefined keeps it. */
   readonly windDirectionDeg?: number;
+  /** Opt-in raw sensor stream; mutually exclusive with `sensors: true`. */
+  readonly rawSensors?: RawSensorParams;
 }
 
 export function disturbanceParamsFor(
@@ -94,5 +97,6 @@ export function disturbanceParamsFor(
     sensors,
     battery,
     payload: options.payload ?? null,
+    ...(options.rawSensors === undefined ? {} : { rawSensors: options.rawSensors }),
   };
 }

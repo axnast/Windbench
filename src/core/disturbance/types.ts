@@ -11,6 +11,11 @@
  */
 
 import type { Measurement } from "../control/types";
+import type {
+  RawSensorParams,
+  RawSensorState,
+  RawSensors,
+} from "../sensing/types";
 import type { Vec3 } from "../math/vec3";
 import type { Environment } from "../multirotor/dynamics";
 import type { MultirotorConfig } from "../multirotor/config";
@@ -155,6 +160,8 @@ export interface DisturbanceParams {
   readonly sensors: SensorParams;
   readonly battery: BatteryParams;
   readonly payload: PayloadEvent | null;
+  /** Absent or disabled preserves every v1.0 byte. */
+  readonly rawSensors?: RawSensorParams;
 }
 
 /** Disturbance diagnostics exposed to the HUD, CSV and M6 metrics. */
@@ -178,6 +185,8 @@ export interface DisturbanceState {
   readonly payloadApplied: boolean;
   /** Start time of the next core step (s). */
   readonly time: number;
+  /** Present even when disabled so the state shape is stable. */
+  readonly rawSensors: RawSensorState;
 }
 
 export interface DisturbanceStepResult {
@@ -189,4 +198,6 @@ export interface DisturbanceStepResult {
   /** Wind passed through the existing Environment.windVelocity. */
   readonly environment: Environment;
   readonly diagnostics: DisturbanceDiagnostics;
+  /** Raw sensor sample, or null when raw sensing is disabled. */
+  readonly rawSensors: RawSensors | null;
 }

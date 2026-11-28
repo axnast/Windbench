@@ -27,6 +27,7 @@ import type {
   DisturbanceParams,
   DisturbanceState,
 } from "../disturbance/types";
+import type { RawSensors } from "../sensing/types";
 import { STILL_AIR, stepMultirotorDetailed } from "../multirotor/dynamics";
 import type {
   Environment,
@@ -103,6 +104,8 @@ export interface StepResult {
   readonly contact: boolean;
   /** Exactly the measurement handed to the controller this step. */
   readonly controllerMeasurement: Measurement;
+  /** Raw sensor sample, or null when raw sensing is disabled. */
+  readonly rawSensors: RawSensors | null;
   /** Measurement-latency buffer to carry forward; undefined at zero latency. */
   readonly measurementHistory?: readonly Measurement[];
 }
@@ -136,8 +139,7 @@ export function simulateStep(
       ? disturbanceStep(
           state.disturbance,
           state.disturbanceParams,
-          truth,
-          state.multirotor.motorSpeeds,
+          state.multirotor,
           plant.config,
           dt,
         )
@@ -201,6 +203,7 @@ export function simulateStep(
     ground: result.ground,
     contact: result.ground?.contacted ?? false,
     controllerMeasurement: measurement,
+    rawSensors: disturbed?.rawSensors ?? null,
     ...(measurementHistory === undefined ? {} : { measurementHistory }),
   };
 }

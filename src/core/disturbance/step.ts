@@ -14,6 +14,12 @@
 
 import type { Measurement } from "../control/types";
 import type { MultirotorConfig } from "../multirotor/config";
+import type { MultirotorState } from "../multirotor/dynamics";
+import {
+  initialRawSensorState,
+  rawSensorStep,
+  validateRawSensorParams,
+} from "../sensing/rawSensors";
 import {
   STILL_AIR,
   type Environment,
@@ -64,6 +70,14 @@ export function validateDisturbanceParams(params: DisturbanceParams): void {
       throw new RangeError("payload.atTime must be a finite non-negative number");
     }
   }
+  if (params.rawSensors !== undefined) {
+    validateRawSensorParams(params.rawSensors);
+    if (params.rawSensors.enabled && params.sensors.enabled) {
+      throw new RangeError(
+        "rawSensors and legacy sensors are mutually exclusive; choose one sensing path",
+      );
+    }
+  }
 }
 
 /** True only when at least one model can affect the flight. */
@@ -72,7 +86,8 @@ export function isDisturbanceActive(params: DisturbanceParams): boolean {
     params.wind.enabled ||
     params.sensors.enabled ||
     params.battery.enabled ||
-    params.payload !== null
+    params.payload !== null ||
+    params.rawSensors?.enabled === true
   );
 }
 
@@ -88,29 +103,40 @@ export function createDisturbanceState(
     battery: initialBatteryState(params.battery),
     payloadApplied: false,
     time: 0,
+    rawSensors: initialRawSensorState({
+      imu: seeds.rawImu,
+      baro: seeds.rawBaro,
+      gps: seeds.rawGps,
+      mag: seeds.rawMag,
+    }),
   };
 }
 
 /**
- * Advance all disturbances by one core step. `truth` is the uncorrupted
- * measurement; `motorSpeeds` are the speeds from the previous step, so the
- * battery model has an explicit one-step lag.
+ * Advance all disturbances by one core step. `multirotor` is the uncorrupted
+ * plant state; its motor speeds are from the previous step, so the battery
+ * model has an explicit one-step lag.
  */
 export function disturbanceStep(
   state: DisturbanceState,
   params: DisturbanceParams,
-  truth: Measurement,
-  motorSpeeds: readonly number[],
+  multirotor: MultirotorState,
   nominalConfig: MultirotorConfig,
   dt: number,
 ): DisturbanceStepResult {
   validateOnce(params, validateDisturbanceParams);
+  const truth: Measurement = {
+    position: multirotor.body.position,
+    velocity: multirotor.body.velocity,
+    orientation: multirotor.body.orientation,
+    angularVelocity: multirotor.body.angularVelocity,
+  };
 
   const wind = windStep(state.wind, params.wind, dt);
   const battery = batteryStep(
     state.battery,
     params.battery,
-    motorSpeeds,
+    multirotor.motorSpeeds,
     motorKqOf(nominalConfig),
     dt,
   );
@@ -145,6 +171,18 @@ export function disturbanceStep(
     ? { windVelocity: wind.wind }
     : STILL_AIR;
 
+  const raw =
+    params.rawSensors?.enabled === true
+      ? rawSensorStep(
+          state.rawSensors,
+          params.rawSensors,
+          multirotor,
+          trueConfig,
+          environment,
+          dt,
+        )
+      : null;
+
   return {
     state: {
       wind: wind.state,
@@ -152,10 +190,12 @@ export function disturbanceStep(
       battery: battery.state,
       payloadApplied,
       time: state.time + dt,
+      rawSensors: raw?.state ?? state.rawSensors,
     },
     measurement: sensors.measurement,
     trueConfig,
     environment,
     diagnostics,
+    rawSensors: raw?.sample ?? null,
   };
 }
