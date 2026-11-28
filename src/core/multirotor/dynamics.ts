@@ -47,6 +47,7 @@ import {
   type RigidBodyState,
   type StateDerivative,
 } from "../rigidBody";
+import { validateOnce } from "../validation";
 import {
   rigidBodyParamsOf,
   validateConfig,
@@ -470,11 +471,11 @@ export function stepMultirotorDetailed(
   ground: GroundParams = DEFAULT_GROUND_PARAMS,
 ): MultirotorStepResult {
   assertValidDt(dt);
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidState(state, config);
   assertValidCommands(motorCommands, config);
   assertValidEnvironment(environment);
-  validateGroundParams(ground);
+  validateOnce(ground, validateGroundParams);
 
   const commands = clampCommands(motorCommands, config);
   const k1 = evaluate(state, config, commands, environment);

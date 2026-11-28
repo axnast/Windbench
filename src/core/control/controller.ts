@@ -20,6 +20,7 @@ import {
   type MotorConfig,
   type MultirotorConfig,
 } from "../multirotor/config";
+import { validateOnce } from "../validation";
 import { attitudeRateCommand } from "./attitude";
 import { emptyPidState, pidStep } from "./pid";
 import { positionStep } from "./position";
@@ -213,7 +214,7 @@ export function rateStep(
   params: ControllerParams,
   dt: number,
 ): RateStepResult {
-  validateControllerParams(params);
+  validateOnce(params, validateControllerParams);
   assertVec3("desiredRate", desiredRate);
   assertVec3("measurement.angularVelocity", measurement.angularVelocity);
   assertFinite("dt", dt);
@@ -279,7 +280,7 @@ export function controllerStepDetailed(
   params: ControllerParams,
   dt: number,
 ): ControllerStepDetailedResult {
-  validateControllerParams(params);
+  validateOnce(params, validateControllerParams);
   const outer = positionStep(
     controllerState.position,
     measurement,

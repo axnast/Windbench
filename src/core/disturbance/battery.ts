@@ -17,6 +17,7 @@
  */
 
 import { validateConfig, type MultirotorConfig } from "../multirotor/config";
+import { validateOnce } from "../validation";
 import type { BatteryParams, BatteryState, BatteryStepResult } from "./types";
 
 /** Plausible 6S-style placeholder values (not measured hardware data). */
@@ -127,7 +128,7 @@ export function batteryStep(
   if (motorSpeeds.length !== motorKq.length) {
     throw new RangeError("motorSpeeds and motorKq must have equal length");
   }
-  validateBatteryParams(params);
+  validateOnce(params, validateBatteryParams);
   assertFinite("dt", dt);
   if (dt <= 0) throw new RangeError("dt must be positive");
   if (!params.enabled) return { state, scale: 1 };

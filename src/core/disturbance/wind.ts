@@ -13,6 +13,7 @@
  */
 
 import { vec3Add, vec3Scale, type Vec3 } from "../math/vec3";
+import { validateOnce } from "../validation";
 import { createPrng, nextGaussian3 } from "./prng";
 import type {
   CosineGust,
@@ -98,7 +99,7 @@ export function windStep(
   params: WindParams,
   dt: number,
 ): WindStepResult {
-  validateWindParams(params);
+  validateOnce(params, validateWindParams);
   assertFinite("dt", dt);
   if (dt <= 0) throw new RangeError("dt must be positive");
   if (!params.enabled) {

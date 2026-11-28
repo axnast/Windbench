@@ -24,6 +24,7 @@ import {
   initialBatteryState,
   validateBatteryParams,
 } from "./battery";
+import { validateOnce } from "../validation";
 import { noiseStep, initialSensorState, validateSensorParams } from "./noise";
 import { applyPayload } from "./payload";
 import { deriveDisturbanceSeeds } from "./seeds";
@@ -91,7 +92,7 @@ export function disturbanceStep(
   nominalConfig: MultirotorConfig,
   dt: number,
 ): DisturbanceStepResult {
-  validateDisturbanceParams(params);
+  validateOnce(params, validateDisturbanceParams);
 
   const wind = windStep(state.wind, params.wind, dt);
   const battery = batteryStep(

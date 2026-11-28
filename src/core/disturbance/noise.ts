@@ -12,6 +12,7 @@
  */
 
 import type { Measurement } from "../control/types";
+import { validateOnce } from "../validation";
 import {
   quatFromAxisAngle,
   quatMultiply,
@@ -72,7 +73,7 @@ export function gyroBiasStep(
   params: SensorParams,
   dt: number,
 ): SensorState {
-  validateSensorParams(params);
+  validateOnce(params, validateSensorParams);
   assertFinite("dt", dt);
   if (dt <= 0) throw new RangeError("dt must be positive");
   if (!params.enabled || params.gyroBiasWalkSigma === 0) return state;
@@ -116,7 +117,7 @@ export function noiseStep(
   truth: Measurement,
   dt: number,
 ): NoiseStepResult {
-  validateSensorParams(params);
+  validateOnce(params, validateSensorParams);
   assertFinite("dt", dt);
   if (dt <= 0) throw new RangeError("dt must be positive");
   if (!params.enabled) return { state, measurement: truth };

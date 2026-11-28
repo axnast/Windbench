@@ -32,6 +32,7 @@
  * deliberately out of scope for Milestone 2.
  */
 
+import { validateOnce } from "../validation";
 import {
   validateConfig,
   type MotorConfig,
@@ -327,7 +328,7 @@ function applyAllocation(
 
 /** Mix with full diagnostics: achieved thrusts, achieved wrench, saturation flag. */
 export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidWrench(wrench);
 
   const requestedThrust = wrench[0];
