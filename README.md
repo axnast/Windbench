@@ -7,7 +7,7 @@ Windbench: a deterministic test bench for multirotor flight control in wind: sim
 *Why the name:* it is a bench for testing flight controllers against wind.
 Formerly **multirotor-sim**.
 
-> **Status:** Paused after v1.1. v1.2 has not been started; see
+> **Status:** v1.2 has been started; see
 > [ROADMAP.md](ROADMAP.md), [STATUS.md](STATUS.md) and
 > [WORKING_RULES.md](WORKING_RULES.md).
 
