@@ -4,6 +4,32 @@ Status: **frozen before evaluation**. Written 2026-11-30. This document is the
 contract for all estimator comparisons from this point forward. It is not a
 tuning protocol and does not change the M6 cost or the held-out evidence.
 
+## Amendment A — 2026-11-30 (after results were seen)
+
+The numeric thresholds in §6 were **set after the dev-seed 1–5 results were
+seen**, not before them. The evaluation was blind only with respect to the
+reserved seeds 2001–2020, which were never run or used to choose a threshold,
+gain or gain-set. No floor on small baselines was added: the rule is unchanged
+and the tuning-light failures below are reported as failures.
+
+If this protocol is ever evaluated on 2001–2020, any estimator that fails the
+§6 rule on those seeds is **reported as a failure**. There is no tuning,
+threshold adjustment, gain change or re-selection on 2001–2020; those seeds are
+reserved for a future pre-registered protocol, not for repair of this one.
+
+### Results under the rule as written
+
+| Gain set | Scenario | Complementary | ES-EKF |
+|---|---|---|---|
+| default | light / moderate / gusty / strong | PASS ×4 | PASS ×4 |
+| tuned | light | **FAIL** (ratio 1.79) | **FAIL** (ratio 1.60) |
+| tuned | moderate / gusty / strong | PASS ×3 | PASS ×3 |
+
+Both tuned-light failures are solely criterion 2 (`rms <= 1.5 × rms(truth)`):
+`failures == 0` and all three estimation-error criteria pass in every cell.
+This corrects an earlier verbal report that claimed ES-EKF passed all four
+tuned scenarios.
+
 ## 1. Scope
 
 Evaluate the two v1.1 estimators against truth feedback and legacy sensor
@@ -96,6 +122,21 @@ Per seed, scenario, gain set and feedback mode:
 
 Reported aggregate is the **arithmetic mean over dev seeds 1–5**. Estimation
 error metrics are `null` for truth and legacy feedback.
+
+Both `rms` and `posErrRms` are **3-D Euclidean norms**, not horizontal-only,
+and use the same window (steps 10,000–59,999, i.e. `t ∈ [10, 60) s`). They
+differ only in their reference point:
+
+- `rms = sqrt(mean(|p_true - [0,0,5]|²))` — truth versus the hover setpoint.
+- `posErrRms = sqrt(mean(|p_est - p_true|²))` — estimate versus truth.
+
+They are therefore not expected to be equal. For tuned gains + complementary
+on light-wind seed 1 the axis-wise position errors are 0.240 / 0.229 / 0.200 m
+(RMS), combining to ≈0.386 m, with mean biases of only 0.002 / 0.020 / 0.037 m.
+The 0.380 m is therefore oscillatory estimation noise, not a steady offset; the
+cascade's derivative filter and integral action reject much of it, so the
+resulting tracking error can be smaller (0.216 m) than the measurement error it
+is computed from.
 
 ## 6. Acceptance rule
 
