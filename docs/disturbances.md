@@ -13,6 +13,7 @@ changing the M3 flight profile.
 |---|---|---|
 | PRNG | `src/core/disturbance/prng.ts` | xoshiro128**, splitmix32 seeding, Box–Muller with cached spare |
 | Wind | `wind.ts` | OU per world axis: `a = exp(-dt/Tc)`, `x' = a x + σ√(1-a²)N`; Tc 2 s; vertical σ = 0.3·horizontal; optional 1-cosine gust |
+| Turbulence (v1.2) | `dryden.ts` | **Opt-in, default off.** Dryden spectra at 100 Hz; own PRNG stream; zero-order held between updates |
 | Sensors | `noise.ts` | position σ 0.02 m, velocity σ 0.05 m/s, attitude σ 0.2°, gyro white σ 0.005 rad/s, bias walk 2e-5 rad/s/√s |
 | Battery | `battery.ts` | 6S-style placeholder: V_nom 22.2, realistic V_oc/V_nom = 0.85 + 0.15·SoC, R 0.15 Ω, η 0.75, 2.2 Ah |
 | Payload | `payload.ts` | point mass; `d = mp·r_p/(m0+mp)`; `I' = I0 + m0·PA(d) + mp·PA(r_p-d)` |
@@ -31,6 +32,59 @@ saturates a 4:1 thrust-to-weight hex in hover (margin 2.57 at SoC 0). The named
 exists only to make saturation observable in tests/demo/viewer; at SoC 0.15 its
 hover margin is 0.751. Terminal voltage solves `V² - V_oc V + P R/η = 0`
 exactly with `P = Σ kQ ω³`.
+
+## Dryden turbulence (v1.2, opt-in)
+
+`WindParams.turbulence` is absent in every v1.0/v1.1 configuration. When it is
+absent or `enabled: false`, `windStep` performs exactly the v1.1 OU arithmetic,
+consumes exactly the same PRNG draws and returns a wind vector with no Dryden
+contribution. The `tests/v12ByteIdentity.test.ts` gate pins both frozen digests.
+
+The shaping filters follow the MIL-F-8785C low-altitude spectra, with the
+hover altitude (5 m, 16.4 ft) as the reference:
+
+```
+shape = 0.177 + 0.000823·h_ft = 0.19050
+L_w   = h = 5 m          L_u = L_v = h / shape^1.2 = 36.57 m
+σ_w   = scenario value   σ_u = σ_v = σ_w / shape^0.4 = 1.941·σ_w
+U_ref = max(2, meanWind + 2)                       [m/s]
+
+H_u(s) = σ_u·√(2U/L_u) / (s + U/L_u)
+H_q(s) = σ_q·√(L_q/U)·(1 + √3·τ_q·s)/(1 + τ_q·s)² , τ_q = L_q/U, q ∈ {v,w}
+```
+
+`|H(jω)|²` is the printed Dryden PSD for unit two-sided white noise; each
+channel's stationary variance is `σ_q²` under the one-sided convention. The
+second-order channels use the realisation `x1' = x2`,
+`x2' = -x1/τ² - 2x2/τ + n`, `y = (k/τ²)x1 + (√3 k/τ)x2`, discretised exactly
+at 100 Hz by the van Loan method with a fixed-step, scaling-and-squaring matrix
+exponential (only `+ - * /`, so results are deterministic). Between updates the
+last wind vector is zero-order held. The core step size does not change the
+realisation as long as it divides the 10 ms update interval.
+
+| Scenario id | σ_w (m/s) | Mean (m/s) | U_ref (m/s) |
+|---|---:|---:|---:|
+| `turb-light` | 0.5 | 2 | 4 |
+| `turb-moderate` | 1.5 | 5 | 7 |
+| `turb-gusty` | 3.0 | 5 | 7 |
+| `turb-strong` | 2.5 | 8 | 10 |
+
+Turbulence uses a **new, appended** splitmix32 offset
+(`TURBULENCE_SEED_OFFSET`), so the v1.1 wind, sensor and raw-sensor streams are
+unchanged. Every update consumes five independent Gaussians from that stream.
+
+Validation (committed with the feature): band-integrated Welch PSD within 3 dB
+of the analytic spectrum over 0.05–10 Hz on all three axes; stationary variance
+within 2% over 30,000 s (a 600 s window only contains ~120 independent samples
+for the τ ≈ 5 s horizontal channels, so it cannot resolve 2%); identical output
+for core steps of 1, 2, 5 and 10 ms at the same update boundaries; explicit
+seed-stream literals; parameter-validation failures.
+
+**Limitations:** single-point (uniform) field — no spatial gradient and no
+rotor-to-rotor differences, so turbulence produces no differential thrust.
+`U_ref` is a reference airspeed, not a measured one; there is no air-data
+sensor. Length scales, sigmas and spectra are literature-backed placeholders,
+not measured site data. The model adds no aerodynamic torque to the plant.
 
 ## Constant wind: noise off vs noise on
 

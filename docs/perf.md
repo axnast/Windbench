@@ -59,6 +59,23 @@ Both are unchanged after every W1 commit. Additional bit-identity tests cover va
 
 None.
 
+## v1.2 M2 — Dryden turbulence
+
+Measured with the same `npm run bench:hotloop` command (60,000 steps, five
+runs, median), on the same machine. This is the **undisturbed** workload;
+compare it only with other undisturbed runs, not with the disturbed W1 table.
+
+| Commit | Config | Median | Steps/s | Note |
+|---|---|---:|---:|---|
+| `939bad0` | `turbulence` absent | 494.3 ms | 121,385 | M0 byte-identity gate passes |
+
+With turbulence absent or disabled, `windStep` performs one optional-property
+read and no PRNG draws or filter updates. The enabled path updates five filter
+states at 100 Hz and consumes five Gaussians per update; its cost is measured
+in the M3/M4 evaluation reports, not asserted in CI.
+
+Fast suite at the same commit: 59 files, 471 passed, 1 skipped, 39.9 s wall.
+
 ## Rules for future changes
 
 - Never re-associate sums, replace `Math.hypot`, or reorder RK4 stages in the name of speed.
