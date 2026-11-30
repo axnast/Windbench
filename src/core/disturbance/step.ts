@@ -87,7 +87,8 @@ export function isDisturbanceActive(params: DisturbanceParams): boolean {
     params.sensors.enabled ||
     params.battery.enabled ||
     params.payload !== null ||
-    params.rawSensors?.enabled === true
+    params.rawSensors?.enabled === true ||
+    params.wind.turbulence?.enabled === true
   );
 }
 
@@ -98,7 +99,7 @@ export function createDisturbanceState(
   validateDisturbanceParams(params);
   const seeds = deriveDisturbanceSeeds(params.seed);
   return {
-    wind: initialWindState(seeds.wind),
+    wind: initialWindState(seeds.wind, [0, 0, 0], seeds.turbulence),
     sensors: initialSensorState(seeds.sensors),
     battery: initialBatteryState(params.battery),
     payloadApplied: false,

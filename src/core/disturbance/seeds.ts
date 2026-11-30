@@ -19,6 +19,8 @@ export const RAW_BARO_SEED_OFFSET = 0x165667b1;
 export const RAW_GPS_SEED_OFFSET = 0xd3a2646c;
 /** Offset for the raw magnetometer stream. */
 export const RAW_MAG_SEED_OFFSET = 0xfd7046c5;
+/** Offset for the v1.2 Dryden turbulence stream (appended, never reordered). */
+export const TURBULENCE_SEED_OFFSET = 0xc2b2ae35;
 
 function assertSeed(seed: number): void {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
@@ -42,6 +44,7 @@ export interface DisturbanceSeeds {
   readonly rawBaro: number;
   readonly rawGps: number;
   readonly rawMag: number;
+  readonly turbulence: number;
 }
 
 export function deriveDisturbanceSeeds(scenarioSeed: number): DisturbanceSeeds {
@@ -52,5 +55,6 @@ export function deriveDisturbanceSeeds(scenarioSeed: number): DisturbanceSeeds {
     rawBaro: deriveStreamSeed(scenarioSeed, RAW_BARO_SEED_OFFSET),
     rawGps: deriveStreamSeed(scenarioSeed, RAW_GPS_SEED_OFFSET),
     rawMag: deriveStreamSeed(scenarioSeed, RAW_MAG_SEED_OFFSET),
+    turbulence: deriveStreamSeed(scenarioSeed, TURBULENCE_SEED_OFFSET),
   };
 }

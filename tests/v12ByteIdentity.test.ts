@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { defaultControllerParams } from "../src/core/control/controller";
 import type { ControllerParams } from "../src/core/control/types";
 import { makeHex } from "../src/core/multirotor/config";
-import type { DisturbanceParams } from "../src/core/disturbance/types";
+import type {
+  DisturbanceParams,
+  DrydenParams,
+} from "../src/core/disturbance/types";
 import {
   buildDisturbanceParams,
   DEFAULT_VIEWER_DISTURBANCE,
@@ -24,10 +27,10 @@ import {
  * M0 gate for v1.2. The digests were captured at v1.0.0 and must never be
  * regenerated: if a v1.2 change moves them, the change is the bug.
  *
- * The second half of the file passes the future v1.2 fields explicitly set to
- * `undefined`. Those fields do not exist in the type system yet, so they are
- * attached with `Object.assign`; when M1/M2 add them for real, this test must
- * keep passing without its literals being touched.
+ * The second half of the file explicitly disables each v1.2 layer: turbulence
+ * with a present-but-disabled config, and the not-yet-declared observer/INDI
+ * fields attached with `Object.assign`. When M4 adds those fields for real,
+ * this test must keep passing without its literals being touched.
  */
 
 const M3_DIGEST =
@@ -35,22 +38,31 @@ const M3_DIGEST =
 const DISTURBED_DIGEST =
   "bfdd95ea4b92040d7394dc6b21da1ffbd2fc8995e824d7dd57c874fc02accd9f";
 
-/** A fresh copy of all-off disturbance params with `wind.turbulence` absent. */
+/** An explicitly present but disabled turbulence config must be inert. */
+const DISABLED_TURBULENCE: DrydenParams = {
+  enabled: false,
+  sigmaW: 1,
+  referenceAirspeed: 5,
+  altitude: 5,
+  rateHz: 100,
+};
+
+/** All-off disturbance params with turbulence present but disabled. */
 function v12OffDisturbanceParams(): DisturbanceParams {
   const allOff = buildDisturbanceParams(DEFAULT_VIEWER_DISTURBANCE);
   return {
     ...allOff,
-    wind: Object.assign({ ...allOff.wind }, { turbulence: undefined }),
-  } as DisturbanceParams;
+    wind: { ...allOff.wind, turbulence: DISABLED_TURBULENCE },
+  };
 }
 
-/** The disturbed trace with `wind.turbulence` explicitly undefined. */
+/** The disturbed trace with turbulence present but disabled. */
 function v12OffHotLoopParams(): DisturbanceParams {
   const base = hotLoopParams();
   return {
     ...base,
-    wind: Object.assign({ ...base.wind }, { turbulence: undefined }),
-  } as DisturbanceParams;
+    wind: { ...base.wind, turbulence: DISABLED_TURBULENCE },
+  };
 }
 
 /** Default gains with the future `observer` and `indi` fields explicitly off. */

@@ -58,6 +58,41 @@ export interface WindParams {
   readonly correlationTime: number;
   /** null when no discrete gust is scheduled. */
   readonly cosineGust: CosineGust | null;
+  /** Opt-in Dryden turbulence; absent or disabled leaves the v1.1 path intact. */
+  readonly turbulence?: DrydenParams;
+}
+
+/**
+ * Dryden turbulence (MIL-F-8785C low-altitude form), opt-in and off by
+ * default. `sigmaW` is the vertical turbulence standard deviation; the other
+ * axes are derived from it. All values are literature-backed placeholders,
+ * not measured specifications.
+ */
+export interface DrydenParams {
+  readonly enabled: boolean;
+  /** Vertical turbulence sigma (m/s), one standard deviation. */
+  readonly sigmaW: number;
+  /** Reference airspeed for the spectra (m/s), not measured airspeed. */
+  readonly referenceAirspeed: number;
+  /** Reference altitude for the length scales (m). */
+  readonly altitude: number;
+  /** Filter update rate (Hz); ZOH between updates. */
+  readonly rateHz: number;
+}
+
+/**
+ * Dryden filter memory. The u channel is one first-order state; v and w are
+ * two-state second-order filters. All five states are in m/s.
+ */
+export interface TurbulenceState {
+  readonly prng: PrngState;
+  readonly u: number;
+  readonly v: readonly [number, number];
+  readonly w: readonly [number, number];
+  /** Core steps since the last filter update. */
+  readonly stepsSinceUpdate: number;
+  /** Most recent output, zero-order held between updates. */
+  readonly lastWind: Vec3;
 }
 
 /** Wind process memory: current OU state, PRNG state and process time. */
@@ -67,6 +102,8 @@ export interface WindState {
   readonly gust: Vec3;
   /** Start time of the next step, in seconds. */
   readonly time: number;
+  /** Present even when disabled so the state shape is stable. */
+  readonly turbulence: TurbulenceState;
 }
 
 export interface WindStepResult {

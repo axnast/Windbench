@@ -14,7 +14,9 @@
 
 import { vec3Add, vec3Scale, type Vec3 } from "../math/vec3";
 import { validateOnce } from "../validation";
+import { drydenStep, initialTurbulenceState, validateDrydenParams } from "./dryden";
 import { createPrng, nextGaussian3 } from "./prng";
+import { deriveStreamSeed, TURBULENCE_SEED_OFFSET } from "./seeds";
 import type {
   CosineGust,
   WindParams,
@@ -47,8 +49,14 @@ function assertNonNegativeVec3(name: string, v: Vec3): void {
 export function initialWindState(
   seed: number,
   gust: Vec3 = [0, 0, 0],
+  turbulenceSeed: number = deriveStreamSeed(seed, TURBULENCE_SEED_OFFSET),
 ): WindState {
-  return { prng: createPrng(seed), gust: [...gust], time: 0 };
+  return {
+    prng: createPrng(seed),
+    gust: [...gust],
+    time: 0,
+    turbulence: initialTurbulenceState(turbulenceSeed),
+  };
 }
 
 export function validateWindParams(params: WindParams): void {
@@ -64,6 +72,9 @@ export function validateWindParams(params: WindParams): void {
   const gust = params.cosineGust;
   if (gust !== null) {
     validateCosineGust(gust);
+  }
+  if (params.turbulence !== undefined) {
+    validateDrydenParams(params.turbulence);
   }
 }
 
@@ -119,8 +130,23 @@ export function windStep(
   const eventVector: Vec3 = event === null
     ? [0, 0, 0]
     : vec3Scale(event.direction, cosineGustAt(state.time, event));
+
+  // Opt-in v1.2 layer. With no turbulence field, or with it disabled, this is
+  // the exact v1.1 arithmetic and PRNG sequence, including the state shape
+  // used by the frozen digests.
+  const turbulence = params.turbulence?.enabled === true
+    ? drydenStep(state.turbulence, params.turbulence, dt)
+    : null;
+  const windVector: Vec3 = turbulence === null
+    ? vec3Add(vec3Add(params.mean, gust), eventVector)
+    : vec3Add(vec3Add(vec3Add(params.mean, gust), eventVector), turbulence.wind);
   return {
-    state: { prng: draw.state, gust, time: state.time + dt },
-    wind: vec3Add(vec3Add(params.mean, gust), eventVector),
+    state: {
+      prng: draw.state,
+      gust,
+      time: state.time + dt,
+      turbulence: turbulence?.state ?? state.turbulence,
+    },
+    wind: windVector,
   };
 }
