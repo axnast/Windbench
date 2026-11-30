@@ -1,5 +1,13 @@
 # Architecture
 
+## Roadmap boundary (as of v1.1.0)
+
+v1.2 is scoped to **Dryden turbulence + disturbance observer / INDI**, both
+opt-in and off by default, under a fresh pre-registered protocol with held-out
+seeds 2001–2020. Aerodynamic effects — flapping, inflow/vortex-ring and ground
+effect — are deferred until real calibration data exists, or must be shipped as
+clearly labelled placeholder-only opt-in layers. **v1.2 has not been started.**
+
 This map describes the code that exists today. The pre-registered M6 protocol,
 results and limitations remain in [tuning.md](tuning.md); reproduction commands
 and hashes are in [REPRODUCE.md](REPRODUCE.md).

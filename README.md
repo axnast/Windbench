@@ -47,8 +47,12 @@ Formerly **multirotor-sim**.
 - [x] **v1.1 — Foundation:** hash-identical hot-loop speed-up, raw sensors +
       complementary/ES-EKF estimation, shareable URLs, frequency plots, Gamepad
       input, calibration dataset schema
-- [ ] **v1.2 — Wind & rejection:** Dryden turbulence, layered wind/rotor/ground
-      effects, disturbance observer / INDI
+- [ ] **v1.2 — Wind & rejection:** Dryden turbulence + disturbance observer /
+      INDI, both opt-in and default off, evaluated under a fresh pre-registered
+      protocol using held-out seeds 2001–2020. Aerodynamic effects (flapping,
+      inflow/vortex ring, ground effect) are **deferred** until real calibration
+      data exists, or shipped only as clearly labelled placeholder-only opt-in
+      layers. **Do not start v1.2 yet.**
 
 ## Install (development)
 
