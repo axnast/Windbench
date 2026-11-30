@@ -13,6 +13,11 @@ import {
   controllerStepDetailed,
   type ControllerStepDetailedResult,
 } from "../control/controller";
+import {
+  initialObserverState,
+  type ObserverParams,
+  type ObserverStepResult,
+} from "../control/disturbanceObserver";
 import type {
   ControllerParams,
   ControllerState,
@@ -37,6 +42,8 @@ import type {
   EstimatorState,
   RawSensors,
 } from "../sensing/types";
+import { specificForceBody } from "../sensing/specificForce";
+import type { Vec3 } from "../math/vec3";
 import { STILL_AIR, stepMultirotorDetailed } from "../multirotor/dynamics";
 import type {
   Environment,
@@ -52,6 +59,8 @@ export interface SimulationPlant {
   readonly params: ControllerParams;
   /** Opt-in. Requires raw sensors to be enabled in the disturbance params. */
   readonly estimator?: EstimatorParams | null;
+  /** Opt-in v1.2 translational disturbance observer; absent means inert. */
+  readonly observer?: ObserverParams | null;
 }
 
 /** Everything the closed loop needs to carry from one step to the next. */
@@ -122,6 +131,7 @@ export interface StepResult {
   /** Estimated measurement, or null when estimation is disabled. */
   readonly estimatedMeasurement: Measurement | null;
   readonly estimatorDiagnostics: EstimatorDiagnostics | null;
+  readonly observer?: ObserverStepResult;
   readonly estimator?: EstimatorState;
   /** Measurement-latency buffer to carry forward; undefined at zero latency. */
   readonly measurementHistory?: readonly Measurement[];
@@ -161,6 +171,10 @@ export function simulateStep(
           dt,
         )
       : null;
+  const disturbedConfig = disturbed?.trueConfig ?? state.trueConfig;
+  const trueConfig =
+    plantOverride === null ? disturbedConfig : applyPlantOverride(disturbedConfig, plantOverride);
+  const environment = disturbed?.environment ?? STILL_AIR;
   // Measurement (sensor-to-controller) latency only: actuator latency stays
   // zero. At latency 0 the controller receives exactly the same measurement
   // object as before and no history is kept, so every digest is unchanged.
@@ -188,18 +202,34 @@ export function simulateStep(
     measurement = window[0]!;
     measurementHistory = window;
   }
+  if (plant.observer?.enabled === true) {
+    const bias = estimated?.diagnostics.accelBias ?? [0, 0, 0];
+    const raw = disturbed?.rawSensors;
+    let force: Vec3;
+    if (raw != null) {
+      force = [
+        raw.accel[0] - bias[0]!,
+        raw.accel[1] - bias[1]!,
+        raw.accel[2] - bias[2]!,
+      ];
+    } else if (state.disturbanceParams?.sensors.enabled === true) {
+      throw new RangeError(
+        "plant.observer needs rawSensors when legacy sensor noise is enabled",
+      );
+    } else {
+      force = specificForceBody(state.multirotor, trueConfig, environment);
+    }
+    measurement = { ...measurement, specificForce: force };
+  }
   const command = controllerStepDetailed(
     state.controller,
     measurement,
     setpoint,
     plant.params,
     dt,
+    plant.observer ?? null,
   );
   const mixed = mixDetailed(plant.config, command.wrench);
-  const disturbedConfig = disturbed?.trueConfig ?? state.trueConfig;
-  const trueConfig =
-    plantOverride === null ? disturbedConfig : applyPlantOverride(disturbedConfig, plantOverride);
-  const environment = disturbed?.environment ?? STILL_AIR;
   // A voltage drop can lower the ceiling below the rotors' current speed.
   // The core state invariant forbids overspeed, so project onto the new
   // ceiling before the step (documented as an instantaneous ESC limit).
@@ -220,9 +250,13 @@ export function simulateStep(
     environment,
   );
 
+  const controllerState = result.ground?.contacted === true &&
+    command.state.observer !== undefined
+      ? { ...command.state, observer: initialObserverState() }
+      : command.state;
   return {
     state: result.state,
-    controller: command.state,
+    controller: controllerState,
     last: command,
     lastMix: mixed,
     disturbance: disturbed?.state ?? state.disturbance,
@@ -236,6 +270,7 @@ export function simulateStep(
     rawSensors: disturbed?.rawSensors ?? null,
     estimatedMeasurement: estimated?.measurement ?? null,
     estimatorDiagnostics: estimated?.diagnostics ?? null,
+    ...(command.observer === undefined ? {} : { observer: command.observer }),
     ...(estimated === null ? {} : { estimator: estimated.state }),
     ...(measurementHistory === undefined ? {} : { measurementHistory }),
   };
