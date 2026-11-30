@@ -21,6 +21,12 @@ import {
   type MultirotorConfig,
 } from "../multirotor/config";
 import { validateOnce } from "../validation";
+import {
+  initialObserverState,
+  observerStep,
+  type ObserverParams,
+  type ObserverStepResult,
+} from "./disturbanceObserver";
 import { attitudeRateCommand } from "./attitude";
 import { emptyPidState, pidStep } from "./pid";
 import { positionStep } from "./position";
@@ -289,6 +295,8 @@ export interface ControllerStepDetailedResult extends ControllerStepResult {
   readonly desiredRate: Vec3;
   readonly desiredAcceleration: Vec3;
   readonly desiredThrust: number;
+  /** v1.2 observer diagnostics; absent when the observer is disabled. */
+  readonly observer?: ObserverStepResult;
 }
 
 export function controllerStepDetailed(
@@ -297,14 +305,27 @@ export function controllerStepDetailed(
   setpoint: Setpoint,
   params: ControllerParams,
   dt: number,
+  observer?: ObserverParams | null,
 ): ControllerStepDetailedResult {
   validateOnce(params, validateControllerParams);
+  const observerResult = observer?.enabled === true
+    ? observerStep(
+        controllerState.observer ?? initialObserverState(),
+        observer,
+        measurement,
+        [controllerState.lastThrust ?? 0, 0, 0, 0],
+        params,
+        false,
+        dt,
+      )
+    : null;
   const outer = positionStep(
     controllerState.position,
     measurement,
     setpoint,
     params,
     dt,
+    observerResult?.feedforward,
   );
   const desiredRate = attitudeRateCommand(
     measurement.orientation,
@@ -319,7 +340,13 @@ export function controllerStepDetailed(
     dt,
   );
   return {
-    state: { position: outer.state, rate: inner.state },
+    state: {
+      position: outer.state,
+      rate: inner.state,
+      ...(observerResult === null
+        ? {}
+        : { observer: observerResult.state, lastThrust: outer.thrust }),
+    },
     wrench: [
       outer.thrust,
       inner.torque[0],
@@ -330,6 +357,7 @@ export function controllerStepDetailed(
     desiredRate,
     desiredAcceleration: outer.acceleration,
     desiredThrust: outer.thrust,
+    ...(observerResult === null ? {} : { observer: observerResult }),
   };
 }
 

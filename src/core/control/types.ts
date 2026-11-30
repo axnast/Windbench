@@ -10,6 +10,7 @@
 import type { Quat } from "../math/quat";
 import type { Vec3 } from "../math/vec3";
 import type { Wrench } from "../multirotor/mixer";
+import type { ObserverState } from "./disturbanceObserver";
 
 /**
  * The measured flight state. M3 uses the true simulator state; M5 may replace
@@ -20,6 +21,11 @@ export interface Measurement {
   readonly velocity: Vec3;
   readonly orientation: Quat;
   readonly angularVelocity: Vec3;
+  /**
+   * Optional body-frame specific force from an accelerometer (m/s^2).
+   * Absent on every v1.1 path; present only when the v1.2 observer is enabled.
+   */
+  readonly specificForce?: Vec3;
 }
 
 /** Position + world yaw, with optional velocity feedforward. */
@@ -132,6 +138,10 @@ export type PositionAxisState = readonly [
 export interface ControllerState {
   readonly position: PositionAxisState;
   readonly rate: AxisPidState;
+  /** v1.2 observer memory; absent when the observer is disabled. */
+  readonly observer?: ObserverState;
+  /** Last commanded thrust (N), used as the observer's model input. */
+  readonly lastThrust?: number;
 }
 
 export interface ControllerStepResult {

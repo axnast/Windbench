@@ -72,6 +72,7 @@ export function positionStep(
   setpoint: Setpoint,
   params: ControllerParams,
   dt: number,
+  feedforward?: Vec3,
 ): PositionStepResult {
   assertVec3("measurement.position", measurement.position);
   assertVec3("measurement.velocity", measurement.velocity);
@@ -124,8 +125,11 @@ export function positionStep(
         ? previous.integral
         : candidateIntegral;
     const unclamped = p + params.position.gains.ki * integral + d;
-    const output = Math.min(limit, Math.max(-limit, unclamped));
-    saturated[axis] = pushFurther || unclamped !== output;
+    const commanded = feedforward === undefined
+      ? unclamped
+      : unclamped + feedforward[axis]!;
+    const output = Math.min(limit, Math.max(-limit, commanded));
+    saturated[axis] = pushFurther || commanded !== output;
     acceleration.push(output);
     nextState.push({
       integral,
