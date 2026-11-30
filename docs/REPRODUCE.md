@@ -85,6 +85,20 @@ latency in the nominal plant, and no hardware validation. See
 [tuning.md](tuning.md) for the pre-registered protocol, all deviations and the
 honest limitations attached to every claim.
 
+## Seed registry
+
+| Block | Purpose | Status |
+|---|---|---|
+| 1–5 (`DEV_SEEDS`) | Diagnostics, estimator comparison, dev cost, smoke runs | Used; never reported as held-out evidence |
+| 1001–1020 | v1.0 one-shot held-out benchmark | **Spent and frozen**; never rerun |
+| 2001–2020 | Reserved for a fresh pre-registered estimator/tuning protocol | **Reserved and unused** |
+| 20261126 | CMA-ES optimiser seed for `data/tunedGains.json` | Spent; do not re-tune with it |
+| 424242 | Bootstrap resample seed | Reporting only |
+
+The v1.1 estimator evaluation used dev seeds 1–5 only. No threshold, gain or
+estimator default was chosen using 2001–2020. If a future evaluation on
+2001–2020 fails, the failure is reported; no tuning is performed on those seeds.
+
 ## v1.1 commands
 
 ```bash
