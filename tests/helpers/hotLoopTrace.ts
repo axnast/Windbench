@@ -16,6 +16,7 @@ import {
   type ControllerStepDetailedResult,
 } from "../../src/core/control/controller";
 import type {
+  ControllerParams,
   ControllerState,
   Measurement,
   Setpoint,
@@ -103,10 +104,17 @@ export function carryHotLoop(state: CoreState, result: StepResult): CoreState {
   };
 }
 
-export function digestHotLoop(): string {
+/**
+ * Optional arguments exist only so the v1.2 byte-identity gate can prove that
+ * explicitly disabled future fields are inert. Omitting them is the original
+ * v1.0.0 trace and produces the frozen digest unchanged.
+ */
+export function digestHotLoop(
+  params: DisturbanceParams = hotLoopParams(),
+  controllerParams?: ControllerParams,
+): string {
   const config = makeHex({ groundPlane: true });
-  const params = hotLoopParams();
-  const plant = { config, params: defaultControllerParams(config) };
+  const plant = { config, params: controllerParams ?? defaultControllerParams(config) };
   const setpoint: Setpoint = { position: [0, 0, 5], yaw: 0 };
   let state = hotLoopInitialState(config, params);
   const hash = createHash("sha256");
