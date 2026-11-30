@@ -224,3 +224,38 @@ quoted above; the square pattern simply uses a shorter observation window.
   of the thrust range.
 - Diagonal-inertia feedforward; off-diagonal presets would need the full tensor.
 - No autotuning, wind, noise, battery sag, or viewer yet (M4–M6).
+
+The bullet list above is the **M3 snapshot**, kept for provenance. The current
+opt-in layers are documented below.
+
+## v1.2 translational disturbance observer (opt-in, default off)
+
+`SimulationPlant.observer` is absent on every v1.0/v1.1 path. When enabled, the
+controller receives a body-frame specific-force sample in `Measurement` and
+estimates the lumped world-frame acceleration disturbance
+
+```
+a_meas = R(q)·f_b + g
+a_cmd  = R(q)·(T_cmd/m_nom)·z + g
+d      = a_meas - a_cmd
+```
+
+`d` contains wind drag, thrust-model error and mass mismatch. A first-order
+low-pass at 3 Hz estimates it, clamps `|d̂| ≤ 8 m/s²`, and adds `−d̂` to the
+position-loop acceleration command **before** that loop's existing limits, so
+tilt and thrust saturation still apply. The estimate resets on ground contact.
+All four constants are frozen in `docs/v1.2-protocol.md` §3.3; none is a tuner
+dimension.
+
+Specific-force sources: exact `specificForceBody` for truth feedback, and the
+bias-corrected IMU sample for complementary/ES-EKF feedback. **Legacy sensor
+noise has no accelerometer**, so that combination is reported as unavailable,
+not as a failure. Disabled, the observer returns literal zero vectors and the
+position loop receives no feedforward argument at all, so the M3/M6 digests
+are unchanged (pinned by `tests/v12ByteIdentity.test.ts`).
+
+ROTATIONAL INDI is **not implemented**: it is conditional on the M4 dev-seed
+gate and is only reached if that gate passes.
+
+Observed dev-seed behaviour and the acceptance outcome are recorded in
+`docs/results/v12-dev.md` once the full M4 evaluation completes.
