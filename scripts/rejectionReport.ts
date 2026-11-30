@@ -15,6 +15,7 @@ import {
   runArm,
   runPaired,
   type PairedRejectionResult,
+  type RejectionArm,
   type RejectionFeedback,
 } from "../src/core/evaluation/rejection";
 import {
@@ -83,13 +84,17 @@ function main(): void {
   if (turbulence !== "on" && turbulence !== "off" && turbulence !== "both") {
     throw new RangeError("--turbulence must be on, off or both");
   }
+  const arm = argument("arm", "off") as RejectionArm;
+  if (arm !== "off" && arm !== "dob") {
+    throw new RangeError("--arm must be off or dob (INDI is M5)");
+  }
   const gainsSets = loadGains(argument("gains", "default"), defaultGains());
 
   if (steps !== REJECTION_STEPS) {
     console.log(`NOTE: ${steps} steps is a DEV SMOKE run; the protocol fixes ${REJECTION_STEPS}.`);
   }
   console.log(
-    "gains    scenario        feedback        seeds      rms_on  rms_off   ratio  fail  activity  jitter   tilt",
+    `arm ${arm.padEnd(4)} gains    scenario        feedback        seeds      rms_on  rms_off   ratio  fail  activity  jitter   tilt   estErr`,
   );
   const pairs: PairedRejectionResult[] = [];
 
@@ -102,16 +107,28 @@ function main(): void {
     for (const scenario of scenarios) {
       for (const feedback of feedbacks) {
         const rows: PairedRejectionResult[] = [];
+        let unavailable: string | null = null;
         for (const seed of seeds) {
-          const options = { scenario, seed, gains, feedback, arm: "off" as const };
-          if (turbulence === "both") {
-            const pair = runPaired(options);
-            pairs.push(pair);
-            rows.push(pair);
-          } else {
-            const metrics = runArm({ ...options, turbulence: turbulence === "on" });
-            rows.push({ on: metrics, off: metrics, ratio: Number.NaN });
+          const options = { scenario, seed, gains, feedback, arm };
+          try {
+            if (turbulence === "both") {
+              const pair = runPaired(options);
+              pairs.push(pair);
+              rows.push(pair);
+            } else {
+              const metrics = runArm({ ...options, turbulence: turbulence === "on" });
+              rows.push({ on: metrics, off: metrics, ratio: Number.NaN });
+            }
+          } catch (error) {
+            unavailable ??= error instanceof Error ? error.message : String(error);
           }
+        }
+        if (rows.length === 0) {
+          console.log(
+            `${arm.padEnd(6)}${gainLabel.padEnd(8)}${scenario.padEnd(16)}` +
+              `${feedback.padEnd(16)}UNAVAILABLE: ${unavailable ?? "unknown error"}`,
+          );
+          continue;
         }
         const last = rows[rows.length - 1]!;
         const rmsOn = rows.reduce((sum, row) => sum + row.on.rms3d, 0) / rows.length;
@@ -120,11 +137,14 @@ function main(): void {
           ? aggregatePaired(rows).meanRatio
           : Number.NaN;
         console.log(
-          `${gainLabel.padEnd(8)}${scenario.padEnd(16)}${feedback.padEnd(16)}` +
-            `${String(seeds.length).padStart(5)}      ${fmt(rmsOn)}   ${fmt(rmsOff)}  ` +
+          `${arm.padEnd(6)}${gainLabel.padEnd(8)}${scenario.padEnd(16)}${feedback.padEnd(16)}` +
+            `${String(rows.length).padStart(5)}      ${fmt(rmsOn)}   ${fmt(rmsOff)}  ` +
             `${Number.isNaN(ratio) ? "    -" : fmt(ratio)}  ` +
             `${String(last.on.failures).padStart(4)}   ${fmt(last.on.actuatorActivity, 5)}  ` +
-            `${fmt(last.on.jitter, 5)}  ${fmt(last.on.maxTilt, 3)}`,
+            `${fmt(last.on.jitter, 5)}  ${fmt(last.on.maxTilt, 3)}  ` +
+            `${last.on.disturbanceEstimateRms === null
+              ? "    -"
+              : fmt(last.on.disturbanceEstimateRms)}`,
         );
       }
     }
