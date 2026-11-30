@@ -17,6 +17,13 @@ Formerly **multirotor-sim**.
 > [docs/estimation.md](docs/estimation.md), [docs/viewer.md](docs/viewer.md) and
 > [docs/perf.md](docs/perf.md).
 
+> **Estimator limitation:** with the v1.0 tuned gains, estimated-state feedback
+> degrades light-wind tracking by 1.79× (complementary) and 1.60× (ES-EKF)
+> versus truth feedback, failing the 1.5× rule in that cell (Amendment A; the
+> truth baseline is only 0.12 m). All other tuned cells and all default-gain
+> cells pass. Thresholds were set after dev-seed results were seen; seeds
+> 2001–2020 remain unused.
+
 > **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
 > M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
 > The core is pure, deterministic TypeScript. `npm test` runs the fast suite

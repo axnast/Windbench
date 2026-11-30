@@ -44,6 +44,12 @@ dev-seed tuned-gain cost `0.122455498`, `data/tunedGains.json` SHA-256 and
 - The complementary filter's accelerometer correction ignores linear
   acceleration; its gain is deliberately low (0.3) and it is slightly worse
   than truth feedback on dev seeds.
+- **With the v1.0 tuned gains, estimated-state feedback degrades light-wind
+  tracking by 1.79× (complementary) and 1.60× (ES-EKF) versus truth feedback.**
+  That cell fails the 1.5× acceptance rule (Amendment A), partly because the
+  truth baseline is small (0.12 m). All other tuned cells and all default-gain
+  cells pass. The thresholds were set after the dev-seed results were seen;
+  seeds 2001–2020 remain unused.
 - No estimator tuning was performed; 2001–2020 remain reserved and unused.
 - **No browser QA was performed by the agent.** Controls, URL state and Gamepad
   mapping are unit-tested, but visual/interactive sign-off is still required.
