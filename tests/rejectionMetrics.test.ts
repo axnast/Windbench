@@ -110,16 +110,34 @@ describe("protocol §5 rejection metrics", () => {
     expect(metrics.rms3d).toBeGreaterThan(0);
   });
 
-  it("refuses arms that are not implemented yet", () => {
+  it("runs the observer arm and reports its estimation error", () => {
     const config = makeHex({ groundPlane: true });
-    expect(() => runArm({
+    const metrics = runArm({
       scenario: "turb-light",
       seed: 1,
       gains: defaultControllerParams(config),
       feedback: "truth",
       arm: "dob",
       turbulence: true,
+      steps: 12_000,
+    });
+    expect(metrics.failures).toBe(0);
+    expect(metrics.disturbanceEstimateRms).not.toBe(null);
+    expect(Number.isFinite(metrics.disturbanceEstimateRms!)).toBe(true);
+  });
+
+  it("refuses the observer with legacy feedback and INDI entirely", () => {
+    const config = makeHex({ groundPlane: true });
+    const base = {
+      scenario: "turb-light" as const,
+      seed: 1,
+      gains: defaultControllerParams(config),
+      turbulence: true,
       steps: 10,
-    })).toThrow(RangeError);
+    };
+    expect(() => runArm({ ...base, feedback: "legacy", arm: "dob" }))
+      .toThrow(RangeError);
+    expect(() => runArm({ ...base, feedback: "truth", arm: "indi" }))
+      .toThrow(RangeError);
   });
 });

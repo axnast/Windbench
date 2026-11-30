@@ -4,12 +4,11 @@
  * viewer and the M6 cost suite do. Metric definitions live in
  * `docs/v1.2-protocol.md` §5 and are pinned by tests/rejectionMetrics.test.ts.
  *
- * M3 implements only the `off` arm. The `dob` and `indi` arm names are
- * accepted by the type system so scripts written now do not need rewriting,
- * but they throw until M4/M5 implement them.
+ * M4 implements `off` and `dob`; `indi` is reserved for M5 and throws.
  */
 
 import { defaultControllerParams, initialControllerState } from "../control/controller";
+import { DEFAULT_OBSERVER_PARAMS } from "../control/disturbanceObserver";
 import type { ControllerParams } from "../control/types";
 import { REALISTIC_PACK } from "../disturbance/battery";
 import { createDisturbanceState } from "../disturbance/step";
@@ -19,8 +18,14 @@ import {
 } from "../disturbance/turbulenceScenarios";
 import type { DisturbanceParams } from "../disturbance/types";
 import { DEV_SEEDS, tiltOf } from "../tuning/cost";
-import { QUAT_IDENTITY, type Quat } from "../math/quat";
+import {
+  quatNormalize,
+  quatRotateVector,
+  QUAT_IDENTITY,
+  type Quat,
+} from "../math/quat";
 import type { Vec3 } from "../math/vec3";
+import { specificForceBody } from "../sensing/specificForce";
 import {
   hoverMotorSpeeds,
   makeHex,
@@ -140,8 +145,11 @@ function estimatorFor(feedback: RejectionFeedback): EstimatorParams | null {
 export function* rejectionSamples(
   options: RejectionArmOptions,
 ): Generator<RejectionSample> {
-  if (options.arm !== "off") {
-    throw new RangeError(`rejection arm ${options.arm} is not implemented until M4/M5`);
+  if (options.arm === "indi") {
+    throw new RangeError("rejection arm indi is not implemented until M5");
+  }
+  if (options.arm === "dob" && options.feedback === "legacy") {
+    throw new RangeError("the observer requires an accelerometer: legacy feedback has none");
   }
   const config = makeHex({ groundPlane: true });
   const estimator = estimatorFor(options.feedback);
@@ -154,6 +162,7 @@ export function* rejectionSamples(
     config,
     params: options.gains,
     ...(estimator === null ? {} : { estimator }),
+    ...(options.arm === "dob" ? { observer: DEFAULT_OBSERVER_PARAMS } : {}),
   };
   let state: CoreState = {
     multirotor: initialMultirotor(config),
@@ -164,6 +173,7 @@ export function* rejectionSamples(
     trueConfig: config,
   };
   const steps = options.steps ?? REJECTION_STEPS;
+  let lastThrust = 0;
 
   for (let step = 0; step < steps; step++) {
     const result = simulateStep(state, plant, { position: HOVER_SETPOINT, yaw: 0 }, REJECTION_DT);
@@ -181,6 +191,24 @@ export function* rejectionSamples(
           ? "ground contact"
           : null;
 
+    let observerError: number | null = null;
+    const estimate = result.observer?.disturbance;
+    if (estimate !== undefined) {
+      // d_true from plant truth, using the same thrust the observer used.
+      // Gravity cancels between the measured and commanded accelerations.
+      const q = quatNormalize(state.multirotor.body.orientation);
+      const measured = quatRotateVector(
+        q,
+        specificForceBody(state.multirotor, result.trueConfig, result.environment),
+      );
+      const commanded = quatRotateVector(q, [0, 0, lastThrust / options.gains.mass]);
+      observerError = Math.hypot(
+        estimate[0] - (measured[0] - commanded[0]),
+        estimate[1] - (measured[1] - commanded[1]),
+        estimate[2] - (measured[2] - commanded[2]),
+      );
+    }
+
     yield {
       time: (step + 1) * REJECTION_DT,
       position,
@@ -190,10 +218,11 @@ export function* rejectionSamples(
       saturated: result.lastMix.saturated,
       contacted,
       failure,
-      observerError: null,
+      observerError,
     };
 
     if (failure !== null) return;
+    lastThrust = result.last.wrench[0]!;
     state = {
       ...state,
       multirotor: result.state,
