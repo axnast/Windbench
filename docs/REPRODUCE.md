@@ -91,7 +91,7 @@ honest limitations attached to every claim.
 |---|---|---|
 | 1–5 (`DEV_SEEDS`) | Diagnostics, estimator comparison, dev cost, smoke runs | Used; never reported as held-out evidence |
 | 1001–1020 | v1.0 one-shot held-out benchmark | **Spent and frozen**; never rerun |
-| 2001–2020 | Reserved for a fresh pre-registered estimator/tuning protocol | **Reserved and unused** |
+| 2001–2020 | **v1.2 one-shot held-out** (`docs/v1.2-protocol.md`) | **Reserved and unused** |
 | 20261126 | CMA-ES optimiser seed for `data/tunedGains.json` | Spent; do not re-tune with it |
 | 424242 | Bootstrap resample seed | Reporting only |
 
@@ -108,3 +108,23 @@ npm run validate:calibration # calibration metadata and SHA-256 checks
 ```
 
 All three are diagnostics. None changes tuned gains or frozen evidence.
+
+## v1.2 commands
+
+```bash
+npm run report:rejection  # dev-only paired turbulence/off harness, seeds 1-5
+```
+
+The script refuses any seed outside 1–5 and prints a `DEV SMOKE` note when
+`--steps` differs from the protocol's 120,000. It writes no artifacts, sets no
+thresholds and never runs held-out seeds. Example smoke run:
+
+```bash
+npm run report:rejection -- --seeds 1 --scenario turb-light \
+  --feedback truth --gains default --steps 12000
+```
+
+The full protocol run uses the defaults (all four scenarios, all four feedback
+modes, both gain sets, seeds 1–5, 120,000 steps) and is only needed for the M4
+gate and the M7 held-out report. The held-out runner is added in M7 behind its
+own one-shot lock; it must not be improvised by passing held-out seeds here.
