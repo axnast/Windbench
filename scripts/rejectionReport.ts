@@ -1,0 +1,148 @@
+/**
+ * Dev-only v1.2 rejection harness. Writes no artifacts, sets no thresholds and
+ * never touches held-out seeds. Full protocol runs use 120,000 steps; shorter
+ * runs are clearly marked as smoke runs.
+ */
+
+import { readFileSync } from "node:fs";
+
+import type { ControllerParams } from "../src/core/control/types";
+import {
+  REJECTION_FEEDBACKS,
+  REJECTION_STEPS,
+  aggregatePaired,
+  defaultGains,
+  runArm,
+  runPaired,
+  type PairedRejectionResult,
+  type RejectionFeedback,
+} from "../src/core/evaluation/rejection";
+import {
+  TURBULENCE_SCENARIO_IDS,
+  type TurbulenceScenarioId,
+} from "../src/core/disturbance/turbulenceScenarios";
+import { withGains } from "../src/core/tuning/params";
+
+function argument(name: string, fallback: string): string {
+  const index = process.argv.indexOf(`--${name}`);
+  return index >= 0 ? (process.argv[index + 1] ?? fallback) : fallback;
+}
+
+function parseSeeds(text: string): number[] {
+  const seeds = text.split(",").map((value) => Number(value.trim()));
+  if (seeds.length === 0 || seeds.some((seed) => !Number.isInteger(seed))) {
+    throw new RangeError("--seeds must be a comma-separated list of integers");
+  }
+  // Protocol §2: only dev seeds may be used by this script.
+  for (const seed of seeds) {
+    if (seed < 1 || seed > 5) {
+      throw new RangeError(`seed ${seed} is reserved; this dev script allows only 1-5`);
+    }
+  }
+  return seeds;
+}
+
+function loadGains(which: string, base: ControllerParams): ControllerParams[] {
+  if (which === "default") return [base];
+  const tuned = JSON.parse(readFileSync("data/tunedGains.json", "utf8")) as {
+    readonly vector: number[];
+  };
+  const tunedGains = withGains(base, tuned.vector);
+  if (which === "tuned") return [tunedGains];
+  if (which === "both") return [base, tunedGains];
+  throw new RangeError("--gains must be default, tuned or both");
+}
+
+function fmt(value: number, digits = 4): string {
+  return value.toFixed(digits);
+}
+
+function main(): void {
+  const seeds = parseSeeds(argument("seeds", "1,2,3,4,5"));
+  const steps = Number(argument("steps", String(REJECTION_STEPS)));
+  if (!Number.isInteger(steps) || steps <= 0) throw new RangeError("--steps must be positive");
+  const scenarioText = argument("scenario", "all");
+  const scenarios: readonly TurbulenceScenarioId[] = scenarioText === "all"
+    ? TURBULENCE_SCENARIO_IDS
+    : [scenarioText as TurbulenceScenarioId];
+  for (const scenario of scenarios) {
+    if (!TURBULENCE_SCENARIO_IDS.includes(scenario)) {
+      throw new RangeError(`unknown scenario ${scenario}`);
+    }
+  }
+  const feedbackText = argument("feedback", "all");
+  const feedbacks: readonly RejectionFeedback[] = feedbackText === "all"
+    ? REJECTION_FEEDBACKS
+    : [feedbackText as RejectionFeedback];
+  for (const feedback of feedbacks) {
+    if (!REJECTION_FEEDBACKS.includes(feedback)) {
+      throw new RangeError(`unknown feedback mode ${feedback}`);
+    }
+  }
+  const turbulence = argument("turbulence", "both");
+  if (turbulence !== "on" && turbulence !== "off" && turbulence !== "both") {
+    throw new RangeError("--turbulence must be on, off or both");
+  }
+  const gainsSets = loadGains(argument("gains", "default"), defaultGains());
+
+  if (steps !== REJECTION_STEPS) {
+    console.log(`NOTE: ${steps} steps is a DEV SMOKE run; the protocol fixes ${REJECTION_STEPS}.`);
+  }
+  console.log(
+    "gains    scenario        feedback        seeds      rms_on  rms_off   ratio  fail  activity  jitter   tilt",
+  );
+  const pairs: PairedRejectionResult[] = [];
+
+  for (const [gainsIndex, gains] of gainsSets.entries()) {
+    const gainLabel = gainsSets.length === 1
+      ? argument("gains", "default")
+      : gainsIndex === 0
+        ? "default"
+        : "tuned";
+    for (const scenario of scenarios) {
+      for (const feedback of feedbacks) {
+        const rows: PairedRejectionResult[] = [];
+        for (const seed of seeds) {
+          const options = { scenario, seed, gains, feedback, arm: "off" as const };
+          if (turbulence === "both") {
+            const pair = runPaired(options);
+            pairs.push(pair);
+            rows.push(pair);
+          } else {
+            const metrics = runArm({ ...options, turbulence: turbulence === "on" });
+            rows.push({ on: metrics, off: metrics, ratio: Number.NaN });
+          }
+        }
+        const last = rows[rows.length - 1]!;
+        const rmsOn = rows.reduce((sum, row) => sum + row.on.rms3d, 0) / rows.length;
+        const rmsOff = rows.reduce((sum, row) => sum + row.off.rms3d, 0) / rows.length;
+        const ratio = turbulence === "both"
+          ? aggregatePaired(rows).meanRatio
+          : Number.NaN;
+        console.log(
+          `${gainLabel.padEnd(8)}${scenario.padEnd(16)}${feedback.padEnd(16)}` +
+            `${String(seeds.length).padStart(5)}      ${fmt(rmsOn)}   ${fmt(rmsOff)}  ` +
+            `${Number.isNaN(ratio) ? "    -" : fmt(ratio)}  ` +
+            `${String(last.on.failures).padStart(4)}   ${fmt(last.on.actuatorActivity, 5)}  ` +
+            `${fmt(last.on.jitter, 5)}  ${fmt(last.on.maxTilt, 3)}`,
+        );
+      }
+    }
+  }
+
+  if (turbulence === "both" && pairs.length > 0) {
+    const aggregate = aggregatePaired(pairs);
+    console.log(
+      `\npaired aggregate: mean ratio ${fmt(aggregate.meanRatio)}, ` +
+        `improving seeds ${aggregate.improvingSeeds}/${aggregate.seeds}`,
+    );
+  }
+  console.log("\nNo thresholds were set or changed by this report. Held-out seeds were not run.");
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
