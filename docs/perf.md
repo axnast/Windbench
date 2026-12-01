@@ -76,6 +76,24 @@ in the M3/M4 evaluation reports, not asserted in CI.
 
 Fast suite at the same commit: 59 files, 471 passed, 1 skipped, 39.9 s wall.
 
+## v1.2 M4 — idle-machine suite wall times
+
+Measured after the M4 evaluation, on an idle development machine (all other
+CPU-heavy programs closed), with `npm test` and `npm run test:slow`. Protocol
+§9 budgets: fast suite ≤ 45 s, slow suite ≤ 130 s, single-thread hot loop
+≥ 45k steps/s. The earlier **81.5 s** fast-suite figure was taken while 11
+concurrent processes were running and is **invalid**; it is not used here.
+
+| Command | Files | Tests | Vitest duration | Wall time | Budget | Result |
+|---|---:|---:|---:|---:|---|---|
+| `npm test` | 63 | 491 passed, 1 skipped | 39.05 s | **41.59 s** | ≤ 45 s | PASS |
+| `npm run test:slow` | 6 | 17 passed | 89.61 s | **91.31 s** | ≤ 130 s | PASS |
+
+The fast suite remains under budget, so no heavy tests were moved to
+`tests/slow`. The single-thread hot-loop figure from M2 (121,385 steps/s with
+turbulence absent) is unchanged: the observer is inert unless explicitly
+supplied, so the nominal path performs no extra work.
+
 ## Rules for future changes
 
 - Never re-associate sums, replace `Math.hypot`, or reorder RK4 stages in the name of speed.
