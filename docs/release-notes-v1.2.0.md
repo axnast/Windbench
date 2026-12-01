@@ -1,4 +1,4 @@
-# Windbench v1.2.0 release notes (draft — not tagged)
+# Windbench v1.2.0 — release notes
 
 **Status: released.** Tag `v1.2.0` was created at commit `616b8f4` and pushed
 to `origin` on 2026-12-01. These notes describe the honest-negative release:
