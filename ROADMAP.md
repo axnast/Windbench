@@ -16,7 +16,8 @@
 
 The release is **Dryden turbulence + evaluated TDOB**. Both remain opt-in and
 default off; no v1.0/v1.1 artifact changed. **M5 (rotational INDI) is skipped**
-per protocol §6. No tag has been created and nothing has been pushed for v1.2.
+per protocol §6. v1.2.0 was tagged at `616b8f4` and pushed to `origin`; the
+held-out block remains unused.
 
 | Item | Constraint | Outcome |
 |---|---|---|

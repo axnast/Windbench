@@ -1,8 +1,9 @@
 # Windbench v1.2.0 release notes (draft — not tagged)
 
-**Status: draft only.** No v1.2.0 tag has been created and nothing has been
-pushed. These notes describe the honest-negative release the maintainer has
-decided to ship pending final verification.
+**Status: released.** Tag `v1.2.0` was created at commit `616b8f4` and pushed
+to `origin` on 2026-12-01. These notes describe the honest-negative release:
+the M4 gate failed, TDOB was evaluated and not adopted, M5 was skipped, and
+seeds 2001–2020 remain unused.
 
 ## What v1.2 is
 
@@ -89,4 +90,4 @@ byte-identical at the final commit; see the hash table in
 17 passed), both inside the protocol budgets; see `docs/perf.md`. The earlier
 81.5 s fast-suite figure was measured under concurrent load and is invalid.
 
-**Do not push or tag without explicit maintainer approval.**
+Tagging and pushing v1.2.0 were explicitly authorised by the maintainer.

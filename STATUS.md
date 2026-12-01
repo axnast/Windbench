@@ -1,10 +1,10 @@
 # Status
 
-**v1.2 M4 evaluation closed: the gate failed. No release tag yet.**
+**v1.2 released as the honest-negative outcome: the M4 gate failed.**
 
 | Item | State |
 |---|---|
-| Latest release | v1.1.0, tag `ed24b72` (pushed by the maintainer). No v1.2 tag until explicitly authorised. |
+| Latest release | **v1.2.0**, annotated tag at `616b8f4`, pushed to `origin` on 2026-12-01. Previous release: v1.1.0, tag `ed24b72`. |
 | v1.2 scope | Dryden turbulence + translational disturbance observer (TDOB), both opt-in and default off |
 | v1.2 outcome | TDOB evaluated on dev seeds 1–5 and **not adopted**; see [docs/v1.2-results.md](docs/v1.2-results.md) |
 | v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
