@@ -29,7 +29,7 @@ runs. Full detail is in `docs/v1.2-results.md`.
 
 | Rule | Result |
 |---|---|
-| A1 — zero failures | PASS |
+| A1 — zero failures | **FAIL — 11/56 cells, 17 failures** |
 | A2 — rejection ratio ≤ 0.90 | **FAIL — 0/24 cells** |
 | A3 — calm/light non-regression ≤ 1.05 | **FAIL — 2/12 cells** |
 | A4 — actuator activity ≤ 1.25× | **FAIL — 2/24 cells** |
@@ -37,7 +37,10 @@ runs. Full detail is in `docs/v1.2-results.md`.
 | A6 — INDI | DEFERRED |
 
 **The M4 gate failed, so TDOB is evaluated but not adopted and M5 (rotational
-INDI) is skipped.** The A2 rule as pre-registered is ill-posed: the
+INDI) is skipped.** A1 initially appeared to pass because the dev report
+printed only the final seed's failure count; after summing over seeds, 11 cells
+with 17 failures were found and are reported as failures. The A2 rule as
+pre-registered is ill-posed: the
 turbulence-on/off ratio cannot reach ≤ 0.90 for any controller because
 turbulence only adds error, and a better observer shrinks the denominator
 (with truth feedback, the paired off-run drops from 3.94 m to 0.0195 m in
