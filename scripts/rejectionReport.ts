@@ -131,6 +131,12 @@ function main(): void {
           continue;
         }
         const last = rows[rows.length - 1]!;
+        // A1 is a per-seed rule: report failures summed over all seeds (and
+        // both paired arms) rather than only the final seed's count.
+        const failureCount = rows.reduce(
+          (sum, row) => sum + row.on.failures + (turbulence === "both" ? row.off.failures : 0),
+          0,
+        );
         const rmsOn = rows.reduce((sum, row) => sum + row.on.rms3d, 0) / rows.length;
         const rmsOff = rows.reduce((sum, row) => sum + row.off.rms3d, 0) / rows.length;
         const ratio = turbulence === "both"
@@ -140,7 +146,7 @@ function main(): void {
           `${arm.padEnd(6)}${gainLabel.padEnd(8)}${scenario.padEnd(16)}${feedback.padEnd(16)}` +
             `${String(rows.length).padStart(5)}      ${fmt(rmsOn)}   ${fmt(rmsOff)}  ` +
             `${Number.isNaN(ratio) ? "    -" : fmt(ratio)}  ` +
-            `${String(last.on.failures).padStart(4)}   ${fmt(last.on.actuatorActivity, 5)}  ` +
+            `${String(failureCount).padStart(4)}   ${fmt(last.on.actuatorActivity, 5)}  ` +
             `${fmt(last.on.jitter, 5)}  ${fmt(last.on.maxTilt, 3)}  ` +
             `${last.on.disturbanceEstimateRms === null
               ? "    -"
