@@ -23,7 +23,7 @@ per protocol §6. No tag has been created and nothing has been pushed for v1.2.
 | Dryden turbulence | Opt-in, default off; literature-backed spectra; own PRNG stream; 100 Hz update, ZOH | Shipped |
 | Translational disturbance observer | Opt-in, default off; consumes filtered specific force; position-loop feedforward | Shipped but not adopted: gate failed on dev seeds |
 | Rotational INDI | Opt-in, default off; conditional on the M4 dev-seed gate | Skipped (gate failed) |
-| Evaluation | Fresh pre-registered protocol (`docs/v1.2-protocol.md`), dev seeds 1–5 | Complete; A2/A3/A4 failed, recorded as failures |
+| Evaluation | Fresh pre-registered protocol (`docs/v1.2-protocol.md`), dev seeds 1–5 | Complete; A1/A2/A3/A4 failed, recorded as failures |
 | Held-out seeds 2001–2020 | One shot only if a future attempt is authorised | Reserved, unused |
 
 ### Frozen non-goals for v1.2
