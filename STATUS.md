@@ -10,8 +10,8 @@
 | v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
-| Fast suite | Green; idle-machine wall time to be re-measured (the 81.5 s under 11 concurrent processes is invalid) |
-| Slow suite | Green; idle-machine wall time to be re-measured |
+| Fast suite | 63 files, 491 passed / 1 skipped; **41.59 s** idle wall (< 45 s budget). The 81.5 s under 11 concurrent processes was invalid. |
+| Slow suite | 6 files, 17 passed; **91.31 s** idle wall (< 130 s budget) |
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
@@ -41,11 +41,11 @@ with no tuning on them.
 
 ## Outstanding
 
-1. Idle-machine re-measurement of `npm test` and `npm run test:slow`; if the
-   fast suite exceeds its 45 s budget, move heavy tests to `tests/slow`.
-2. Final byte-identity verification of all frozen v1.0/v1.1 artifacts.
-3. Human browser QA against `docs/viewer.md` (outstanding from v1.1).
-4. Maintainer decision on tagging v1.2.0 or on attempt 2.
+1. Idle-machine wall times and the full frozen hash table are complete; see
+   `docs/perf.md` and `docs/v1.2-results.md`. The fast suite met its 45 s
+   budget, so no tests were moved to `tests/slow`.
+2. Human browser QA against `docs/viewer.md` (outstanding from v1.1).
+3. Maintainer decision on tagging v1.2.0 or on attempt 2.
 
 ## Known limitations
 
