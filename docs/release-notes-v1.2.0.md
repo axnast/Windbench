@@ -84,7 +84,9 @@ authorised — seeds 2001–2020 exactly once.
 
 Frozen v1.0/v1.1 artifacts and the two M3-era digests are re-verified
 byte-identical at the final commit; see the hash table in
-`docs/v1.2-results.md`. The fast and slow suite wall times are measured on an
-idle machine and recorded in `docs/perf.md` before the tag decision.
+`docs/v1.2-results.md`. On an idle machine the fast suite took **41.59 s**
+(63 files, 491 passed / 1 skipped) and the slow suite **91.31 s** (6 files,
+17 passed), both inside the protocol budgets; see `docs/perf.md`. The earlier
+81.5 s fast-suite figure was measured under concurrent load and is invalid.
 
 **Do not push or tag without explicit maintainer approval.**
