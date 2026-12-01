@@ -7,7 +7,10 @@ Windbench: a deterministic test bench for multirotor flight control in wind: sim
 *Why the name:* it is a bench for testing flight controllers against wind.
 Formerly **multirotor-sim**.
 
-> **Status:** v1.2 has been started; see
+> **Status:** v1.2 = Dryden turbulence + translational disturbance observer
+> (TDOB), both opt-in and default off. TDOB was evaluated on dev seeds 1–5,
+> **failed its pre-registered M4 gate and was not adopted**; M5 (INDI) is
+> skipped. No held-out seed was used. See [docs/v1.2-results.md](docs/v1.2-results.md),
 > [ROADMAP.md](ROADMAP.md), [STATUS.md](STATUS.md) and
 > [WORKING_RULES.md](WORKING_RULES.md).
 
@@ -60,10 +63,11 @@ Formerly **multirotor-sim**.
       input, calibration dataset schema
 - [ ] **v1.2 — Wind & rejection:** Dryden turbulence + disturbance observer /
       INDI, both opt-in and default off, evaluated under a fresh pre-registered
-      protocol using held-out seeds 2001–2020. Aerodynamic effects (flapping,
+      protocol on dev seeds only; held-out 2001–2020 remain unused. Aerodynamic effects (flapping,
       inflow/vortex ring, ground effect) are **deferred** until real calibration
       data exists, or shipped only as clearly labelled placeholder-only opt-in
-      layers. **Do not start v1.2 yet.**
+      layers. **Outcome: Dryden turbulence shipped; TDOB evaluated and not adopted after
+the M4 gate failed on dev seeds; M5 skipped.**
 
 ## Install (development)
 
