@@ -7,7 +7,7 @@
 | Latest release | v1.1.0, tag `ed24b72` (pushed by the maintainer). No v1.2 tag until explicitly authorised. |
 | v1.2 scope | Dryden turbulence + translational disturbance observer (TDOB), both opt-in and default off |
 | v1.2 outcome | TDOB evaluated on dev seeds 1–5 and **not adopted**; see [docs/v1.2-results.md](docs/v1.2-results.md) |
-| v1.2 gate | **FAIL**: A2 0/24, A3 2/12, A4 22/24; A1 and A5 pass, A6 deferred |
+| v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
 | Fast suite | Green; idle-machine wall time to be re-measured (the 81.5 s under 11 concurrent processes is invalid) |
