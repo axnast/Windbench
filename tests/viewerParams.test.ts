@@ -12,6 +12,7 @@ import {
   PARAM_SLIDERS,
   type ParamKey,
 } from "../src/viewer/ui/paramSpecs";
+import { PRESETS, presetParams } from "../src/viewer/ui/presets";
 
 const config = makeHex();
 const defaults = defaultControllerParams(config);
@@ -37,6 +38,17 @@ describe("viewer gain slider specs", () => {
     }
   });
 
+  it("can represent every committed preset value", () => {
+    for (const preset of PRESETS) {
+      const params = presetParams(defaults, preset.id);
+      for (const spec of PARAM_SLIDERS) {
+        const value = spec.get(params);
+        expect(value, `${preset.id} / ${spec.id}`).toBeGreaterThanOrEqual(spec.min);
+        expect(value, `${preset.id} / ${spec.id}`).toBeLessThanOrEqual(spec.max);
+      }
+    }
+  });
+
   it("applies a value immutably and validates the result", () => {
     const next = applyParamValue(defaults, "position.kp", 0.5);
     expect(next).not.toBe(defaults);
@@ -49,7 +61,7 @@ describe("viewer gain slider specs", () => {
     const low = applyParamValue(defaults, "rate.kp", -5);
     const high = applyParamValue(defaults, "rate.kp", 99);
     expect(low.rate.gains.kp).toBe(0.5);
-    expect(high.rate.gains.kp).toBe(10);
+    expect(high.rate.gains.kp).toBe(20);
     const spec = PARAM_SLIDERS.find((candidate) => candidate.id === "rate.kp")!;
     expect(clampSliderValue(spec, Number.NaN)).toBe(Number.NaN);
     expect(() => applyParamValue(defaults, "rate.kp", Number.NaN)).toThrow(RangeError);
