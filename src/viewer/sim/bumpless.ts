@@ -43,6 +43,9 @@ export function bumplessKiChange(
   const rateFactor = newRateKi === 0 ? 0 : oldRateKi / newRateKi;
 
   return {
+    // Keep every other field (observer memory, last thrust) intact: only the
+    // stored integrals need rescaling.
+    ...state,
     position: rescaleAxes(state.position, positionFactor),
     rate: rescaleAxes(state.rate, rateFactor),
   };

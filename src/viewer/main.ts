@@ -34,6 +34,7 @@ import { MISSIONS } from "./sim/mission";
 import { ringToArray } from "./sim/ringBuffer";
 import {
   advanceSimulation,
+  applySavedViewerState,
   createSimulation,
   resetSimulation,
   selectMission,
@@ -80,7 +81,7 @@ let state = createSimulation(
   plant, initialMission, initialUrl?.view.trailCapacity, buildDisturbanceParams(settings),
 );
 if (initialUrl !== null) {
-  state = { ...state, speed: initialUrl.speed, setpoint: initialUrl.setpoint };
+  state = applySavedViewerState(state, initialUrl);
 }
 let activePreset: PresetId | "custom" = initialUrl?.preset ?? "m3-default";
 let gamepadEnabled = false;
@@ -280,7 +281,7 @@ app.appendChild(rightColumn);
 const hud = createHud(rightColumn);
 const plots = createPlotsPanel(rightColumn, config.motors.length);
 
-controls.setMission(initialUrl?.mission ?? MISSIONS.hover.id);
+controls.setMission(state.mission?.mission.id ?? null);
 controls.setPaused(false);
 controls.setSpeed(state.speed);
 controls.setFollow(follow);

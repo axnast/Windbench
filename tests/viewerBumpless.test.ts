@@ -80,6 +80,18 @@ describe("bumpless live ki changes", () => {
     expect(adjusted).toEqual(original);
   });
 
+  it("preserves observer memory and last thrust", () => {
+    const state: ControllerState = {
+      ...stateWithIntegral(2),
+      observer: { disturbance: [1, 2, 3], initialised: true },
+      lastThrust: 14.7,
+    };
+    const next = withKi(params, params.position.gains.ki * 2, params.rate.gains.ki * 2);
+    const adjusted = bumplessKiChange(state, params, next);
+    expect(adjusted.observer).toEqual(state.observer);
+    expect(adjusted.lastThrust).toBe(14.7);
+  });
+
   it("is bumpless for 10x ki increases with large integrals", () => {
     const measurement: Measurement = {
       position: [0, 0, 5],

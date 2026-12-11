@@ -55,6 +55,7 @@ import {
   missionInitialMultirotor,
   missionSetpoint,
   type Mission,
+  type MissionId,
   type MissionRuntime,
 } from "./mission";
 import {
@@ -257,7 +258,9 @@ export function stepOnce(
   return {
     ...state,
     multirotor: nextMultirotor,
-    controller: command.state,
+    // `step.controller` (not `command.state`) carries the core's ground-contact
+    // observer reset.
+    controller: step.controller,
     disturbance: step.disturbance,
     diagnostics: step.diagnostics,
     trueConfig,
@@ -335,6 +338,26 @@ export function advanceSimulation(
     stepsRun,
     capped: dropped > 0,
   };
+}
+
+/**
+ * Apply a saved URL configuration to a fresh simulation. The caller creates
+ * the simulation for the saved mission (or any mission when it is null). A
+ * null mission restores manual mode and keeps the saved setpoint instead of
+ * letting a mission timeline replace it after one step.
+ */
+export function applySavedViewerState(
+  state: SimulationState,
+  saved: {
+    readonly mission: MissionId | null;
+    readonly speed: number;
+    readonly setpoint: Setpoint;
+  },
+): SimulationState {
+  const speed = Math.min(SPEED_MAX, Math.max(SPEED_MIN, saved.speed));
+  return saved.mission === null
+    ? { ...state, speed, mission: null, setpoint: saved.setpoint }
+    : { ...state, speed };
 }
 
 /** Replace the mission and restart at its initial state, unpaused. */

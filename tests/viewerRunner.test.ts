@@ -21,6 +21,7 @@ import {
 import { ringToArray } from "../src/viewer/sim/ringBuffer";
 import {
   advanceSimulation,
+  applySavedViewerState,
   createSimulation,
   measurementOf,
   resetSimulation,
@@ -222,5 +223,55 @@ describe("fixed-step simulation runner", () => {
     for (let step = 0; step < 2000; step++) state = stepOnce(state, plant);
     expect(state.stats.contactSteps).toBeGreaterThan(0);
     expect(state.stats.maxTiltRad).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps the observer reset performed by the core on ground contact", () => {
+    const base = makePlant();
+    const plant: SimulationPlant = {
+      ...base,
+      observer: { enabled: true, cutoffHz: 3, maxAccel: 8, resetOnContact: true },
+    };
+    let state = createSimulation(plant, MISSIONS.takeoff);
+    state = {
+      ...state,
+      controller: {
+        ...state.controller,
+        observer: { disturbance: [1, 2, 3], initialised: true },
+        lastThrust: 0,
+      },
+    };
+    state = stepOnce(state, plant);
+    expect(state.contact).toBe(true);
+    expect(state.controller.observer).toEqual({
+      disturbance: [0, 0, 0],
+      initialised: false,
+    });
+  });
+
+  it("restores a saved manual configuration instead of reverting to the mission", () => {
+    const plant = makePlant();
+    const saved = {
+      mission: null,
+      speed: 2,
+      setpoint: { position: [2, 3, 4] as const, yaw: 0.5 },
+    };
+    let state = applySavedViewerState(createSimulation(plant, MISSIONS.hover), saved);
+    expect(state.mission).toBeNull();
+    expect(state.speed).toBe(2);
+    expect(state.setpoint).toEqual(saved.setpoint);
+    state = stepOnce(state, plant);
+    // The manual setpoint survives the step instead of being replaced by hover.
+    expect(state.setpoint).toEqual(saved.setpoint);
+  });
+
+  it("restores a saved mission without replaying its stale setpoint", () => {
+    const plant = makePlant();
+    let state = applySavedViewerState(createSimulation(plant, MISSIONS.step), {
+      mission: "step",
+      speed: 1,
+      setpoint: { position: [9, 9, 9], yaw: 1 },
+    });
+    state = stepOnce(state, plant);
+    expect(state.setpoint.position).toEqual(MISSIONS.step.waypoints[0]!.position);
   });
 });
