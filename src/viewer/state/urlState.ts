@@ -24,7 +24,13 @@ import {
 import type { PayloadSpec } from "../../core/disturbance/types";
 import { MISSIONS, type MissionId } from "../sim/mission";
 import { PRESETS, type PresetId } from "../ui/presets";
-import { SPEED_MAX, SPEED_MIN } from "../sim/constants";
+import {
+  SETPOINT_MAX_ALTITUDE,
+  SETPOINT_MIN_ALTITUDE,
+  SETPOINT_XY_LIMIT,
+  SPEED_MAX,
+  SPEED_MIN,
+} from "../sim/constants";
 
 export const URL_STATE_VERSION = 1 as const;
 /** The serializer refuses longer payloads, so a longer hash cannot be valid. */
@@ -261,9 +267,9 @@ export function clampViewerUrlState(input: unknown): ViewerUrlStateV1 | null {
     speed: clamp(input.speed, SPEED_MIN, SPEED_MAX),
     setpoint: {
       position: [
-        clamp(rawPosition[0] as number, -100, 100),
-        clamp(rawPosition[1] as number, -100, 100),
-        clamp(rawPosition[2] as number, 0, 50),
+        clamp(rawPosition[0] as number, -SETPOINT_XY_LIMIT, SETPOINT_XY_LIMIT),
+        clamp(rawPosition[1] as number, -SETPOINT_XY_LIMIT, SETPOINT_XY_LIMIT),
+        clamp(rawPosition[2] as number, SETPOINT_MIN_ALTITUDE, SETPOINT_MAX_ALTITUDE),
       ],
       yaw: wrap(setpointInput.yaw),
     },

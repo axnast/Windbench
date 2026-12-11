@@ -28,6 +28,11 @@ import {
   type PresetId,
 } from "./presets";
 
+import {
+  SETPOINT_MAX_ALTITUDE,
+  SETPOINT_MIN_ALTITUDE,
+} from "../sim/constants";
+
 export interface ControlCallbacks {
   onMission(mission: Mission): void;
   onPause(paused: boolean): void;
@@ -159,8 +164,8 @@ function createControls(
     "<h2>Waypoint</h2><p class='hint'>Click the ground to set x/y. Sliders set z and yaw.</p>";
   const altitudeInput = document.createElement("input");
   altitudeInput.type = "range";
-  altitudeInput.min = "0";
-  altitudeInput.max = "10";
+  altitudeInput.min = String(SETPOINT_MIN_ALTITUDE);
+  altitudeInput.max = String(SETPOINT_MAX_ALTITUDE);
   altitudeInput.step = "0.1";
   altitudeInput.value = "5";
   const altitudeOutput = document.createElement("output");

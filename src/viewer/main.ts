@@ -28,7 +28,7 @@ import {
   type ViewerDisturbanceSettings,
 } from "./sim/disturbanceConfig";
 import { positionErrorM } from "./sim/metrics";
-import { DEFAULT_RC_MAPPING, mapGamepad } from "./input/gamepad";
+import { DEFAULT_RC_MAPPING, gamepadStatusMessage, mapGamepad } from "./input/gamepad";
 import { manualSetpoint } from "./sim/manual";
 import { MISSIONS } from "./sim/mission";
 import { ringToArray } from "./sim/ringBuffer";
@@ -51,6 +51,7 @@ import { createControls, type ControlsView } from "./ui/controls";
 import { installUrlSync, loadUrlState } from "./state/urlSync";
 import { serializeViewerUrlState, type ViewerUrlStateV1 } from "./state/urlState";
 import { createHud } from "./ui/hud";
+import { SETPOINT_XY_LIMIT } from "./sim/constants";
 import {
   applyParamValue,
   isKiSlider,
@@ -109,6 +110,10 @@ let showAxes = initialUrl?.view.axes ?? true;
 let lastTime = performance.now();
 let lastStatusTime = 0;
 let lastPlotsTime = 0;
+/** Transient status messages are protected from the 100 ms status refresh. */
+let statusHoldUntil = 0;
+/** Last observed physical gamepad connection, for connect/disconnect messages. */
+let gamepadConnected: boolean | null = null;
 
 /** Shared live gain-change path; presets and sliders differ only in rescaling. */
 function applyParams(next: ControllerParams, rescale: boolean): void {
@@ -254,24 +259,31 @@ const controls: ControlsView = createControls(app, params, {
   },
   onGamepad(enabled): void {
     gamepadEnabled = enabled;
+    gamepadConnected = null;
     controls.setGamepad(enabled);
-    controls.setStatus(enabled ? "Gamepad enabled" : "Gamepad disabled");
+    flashStatus(enabled ? "Gamepad enabled" : "Gamepad disabled");
   },
   onCopyLink(): void {
     const encoded = serializeViewerUrlState(currentUrlState());
     if (encoded === null) {
-      controls.setStatus("Link too long");
+      flashStatus("Link too long");
       return;
     }
     const url = `${window.location.origin}${window.location.pathname}#s=${encoded}`;
     void navigator.clipboard.writeText(url).then(
-      () => controls.setStatus("Link copied"),
-      () => controls.setStatus("Copy failed"),
+      () => flashStatus("Link copied"),
+      () => flashStatus("Copy failed"),
     );
   },
 });
 
 urlSync = installUrlSync(currentUrlState);
+
+/** Show a transient message; the periodic status line will not overwrite it. */
+function flashStatus(text: string, holdMs = 2000): void {
+  controls.setStatus(text);
+  statusHoldUntil = performance.now() + holdMs;
+}
 
 // HUD and plots share a flex column so a taller HUD pushes the plots down
 // instead of overlapping them.
@@ -317,7 +329,8 @@ viewer.canvas.addEventListener("pointerup", (event: PointerEvent): void => {
   if (raycaster.ray.intersectPlane(groundPlane, hit) === null) return;
   const core = threeToCore([hit.x, hit.y, hit.z]);
   const { altitude, yawRadians } = controls.getWaypointInputs();
-  const clamp = (value: number): number => Math.min(25, Math.max(-25, value));
+  const clamp = (value: number): number =>
+    Math.min(SETPOINT_XY_LIMIT, Math.max(-SETPOINT_XY_LIMIT, value));
   const setpoint: Setpoint = {
     position: [clamp(core[0]), clamp(core[1]), altitude],
     yaw: yawRadians,
@@ -333,9 +346,14 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
 
   if (gamepadEnabled && realDt > 0) {
     const pad = navigator.getGamepads().find((entry) => entry !== null) ?? null;
+    const connected = pad !== null;
+    if (connected !== gamepadConnected) {
+      gamepadConnected = connected;
+      flashStatus(gamepadStatusMessage(connected));
+    }
     const command = mapGamepad(
       {
-        connected: pad !== null,
+        connected,
         id: pad?.id ?? "",
         axes: pad?.axes ? [...pad.axes] : [],
         buttons: pad?.buttons.map((button) => button.pressed) ?? [],
@@ -345,6 +363,8 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
     if (command.active) {
       state = setManualSetpoint(state, manualSetpoint(state.setpoint, command, realDt));
       controls.setMission(null);
+      // Debounced: the URL records the final setpoint once the sticks rest.
+      notifyUrl();
     }
   }
 
@@ -366,10 +386,12 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
       sample.multirotor.body.position,
       sample.setpoint.position,
     );
-    controls.setStatus(
-      `${missionName} · ${sample.paused ? "paused" : `${sample.speed}×`} · ` +
-        `t ${sample.simTime.toFixed(1)} s · |e| ${error.toFixed(2)} m`,
-    );
+    if (timeMs >= statusHoldUntil) {
+      controls.setStatus(
+        `${missionName} · ${sample.paused ? "paused" : `${sample.speed}×`} · ` +
+          `t ${sample.simTime.toFixed(1)} s · |e| ${error.toFixed(2)} m`,
+      );
+    }
     hud.update(sample);
   }
 
@@ -407,12 +429,14 @@ window.addEventListener("keydown", (event: KeyboardEvent): void => {
     case "KeyF":
       follow = !follow;
       controls.setFollow(follow);
+      notifyUrl();
       break;
     case "KeyA":
       showAxes = !showAxes;
       drone.axes.visible = showAxes;
       legend.setVisible(showAxes);
       controls.setShowAxes(showAxes);
+      notifyUrl();
       break;
     default:
       break;

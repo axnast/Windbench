@@ -63,6 +63,11 @@ function shape(value: number, mapping: RcMapping): number {
   return sign * reduced ** mapping.expo;
 }
 
+/** Status line text for a gamepad connection change. */
+export function gamepadStatusMessage(connected: boolean): string {
+  return connected ? "Gamepad connected" : "Gamepad disconnected";
+}
+
 export function mapGamepad(snapshot: GamepadSnapshot, mapping: RcMapping): RcCommand {
   if (!snapshot.connected) return neutral(snapshot);
   const indices = [mapping.rollAxis, mapping.pitchAxis, mapping.throttleAxis, mapping.yawAxis];

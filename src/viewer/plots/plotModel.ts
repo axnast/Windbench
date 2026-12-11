@@ -101,9 +101,26 @@ export interface PlotFrame {
   readonly commands: readonly PlotCommand[];
 }
 
+/**
+ * Points for a series that may be absent on some samples (for example before
+ * an estimator has initialised). Missing values are skipped, never plotted as
+ * zero.
+ */
+export function optionalPoints<T extends { readonly t: number }>(
+  samples: readonly T[],
+  value: (sample: T) => number | null | undefined,
+): readonly PlotPoint[] {
+  const points: PlotPoint[] = [];
+  for (const sample of samples) {
+    const current = value(sample);
+    if (current === null || current === undefined) continue;
+    points.push({ t: sample.t, value: current });
+  }
+  return points;
+}
+
 /** Convert [179°, -179°] into [179°, 181°] (and the reverse for -180°). */
-export function unwrapDegrees(points: readonly PlotPoint[]): readonly PlotPoint[] {
-  if (points.length === 0) return points;
+export function unwrapDegrees(points: readonly PlotPoint[]): readonly PlotPoint[] {  if (points.length === 0) return points;
   let previous = points[0]!.value;
   return points.map((point, index) => {
     if (index === 0) return point;

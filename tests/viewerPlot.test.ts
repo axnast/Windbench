@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildPlotFrame,
+  optionalPoints,
   unwrapDegrees,
   type PlotCommandLine,
   type PlotPoint,
@@ -133,6 +134,22 @@ describe("pure plot model", () => {
     );
     expect(seriesLine(frame.commands, "#f87171").length).toBe(2);
     expect(frame.yRange.every(Number.isFinite)).toBe(true);
+  });
+
+  it("skips missing optional samples instead of plotting zero", () => {
+    const points = optionalPoints(
+      [
+        { t: 0, value: 1 },
+        { t: 1, value: null },
+        { t: 2, value: undefined },
+        { t: 3, value: 4 },
+      ],
+      (sample) => sample.value,
+    );
+    expect(points).toEqual([
+      { t: 0, value: 1 },
+      { t: 3, value: 4 },
+    ]);
   });
 
   it("distinguishes dotted measured series from dashed setpoints", () => {

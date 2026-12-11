@@ -132,6 +132,14 @@ describe("viewer URL state", () => {
     expect(yaw).toBeLessThanOrEqual(Math.PI);
   });
 
+  it("clamps the setpoint to the shared interactive envelope", () => {
+    const result = roundTrip({
+      ...base(),
+      setpoint: { position: [1000, -1000, 100], yaw: 0 },
+    });
+    expect(result!.setpoint.position).toEqual([25, -25, 10]);
+  });
+
   it("ignores unknown fields", () => {
     const state = { ...base(), extra: "ignored" } as ViewerUrlStateV1;
     expect(roundTrip(state)).toEqual(base());

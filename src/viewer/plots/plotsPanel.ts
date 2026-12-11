@@ -5,7 +5,7 @@ import type { SimulationState } from "../sim/runner";
 import { ringToArray } from "../sim/ringBuffer";
 import type { TelemetrySample } from "../sim/telemetry";
 import { drawPlotFrame } from "./plotCanvas";
-import { buildPlotFrame, type PlotPoint, type PlotSeries } from "./plotModel";
+import { buildPlotFrame, optionalPoints, type PlotPoint, type PlotSeries } from "./plotModel";
 
 const DEGREES = 180 / Math.PI;
 const COLORS: readonly string[] = [
@@ -30,19 +30,6 @@ function series(
   dotted = false,
 ): PlotSeries {
   return { id, label, color, dashed, dotted, unwrap, points };
-}
-
-/** Noisy measurement samples, only present while the sensor model is active. */
-function measuredPoints(
-  samples: readonly TelemetrySample[],
-  axis: 0 | 1 | 2,
-): readonly PlotPoint[] {
-  const points: PlotPoint[] = [];
-  for (const sample of samples) {
-    const measured = sample.measuredPosition;
-    if (measured !== null) points.push({ t: sample.t, value: measured[axis]! });
-  }
-  return points;
 }
 
 export interface PlotsPanel {
@@ -113,17 +100,17 @@ export function createPlotsPanel(
       ];
       if (state.estimatedMeasurement !== null) {
         positionSeries.push(
-          series("x est", "x est", "#f472b6", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[0] ?? 0)),
-          series("y est", "y est", "#a78bfa", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[1] ?? 0)),
-          series("z est", "z est", "#22d3ee", true, false, pointsOf(samples, (s) => s.estimatedPosition?.[2] ?? 0)),
+          series("x est", "x est", "#f472b6", true, false, optionalPoints(samples, (s) => s.estimatedPosition?.[0])),
+          series("y est", "y est", "#a78bfa", true, false, optionalPoints(samples, (s) => s.estimatedPosition?.[1])),
+          series("z est", "z est", "#22d3ee", true, false, optionalPoints(samples, (s) => s.estimatedPosition?.[2])),
         );
       }
       if (state.disturbanceParams?.sensors.enabled === true || state.disturbanceParams?.rawSensors?.enabled === true) {
         // Dotted measured position over solid true position, position plot only.
         positionSeries.push(
-          series("x meas", "x meas", "#f87171", false, false, measuredPoints(samples, 0), true),
-          series("y meas", "y meas", "#4ade80", false, false, measuredPoints(samples, 1), true),
-          series("z meas", "z meas", "#60a5fa", false, false, measuredPoints(samples, 2), true),
+          series("x meas", "x meas", "#f87171", false, false, optionalPoints(samples, (s) => s.measuredPosition?.[0]), true),
+          series("y meas", "y meas", "#4ade80", false, false, optionalPoints(samples, (s) => s.measuredPosition?.[1]), true),
+          series("z meas", "z meas", "#60a5fa", false, false, optionalPoints(samples, (s) => s.measuredPosition?.[2]), true),
         );
       }
       const attitudeSeries: readonly PlotSeries[] = [

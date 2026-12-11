@@ -21,3 +21,11 @@ export const MAX_FRAME_SECONDS = 0.25;
 /** Speed multiplier bounds. */
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 4;
+
+/**
+ * Interactive setpoint envelope, shared by shareable URLs, the waypoint
+ * sliders and ground clicks so the three cannot disagree.
+ */
+export const SETPOINT_XY_LIMIT = 25;
+export const SETPOINT_MIN_ALTITUDE = 0;
+export const SETPOINT_MAX_ALTITUDE = 10;

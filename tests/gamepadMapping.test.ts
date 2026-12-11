@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_RC_MAPPING,
+  gamepadStatusMessage,
   mapGamepad,
   type GamepadSnapshot,
 } from "../src/viewer/input/gamepad";
@@ -61,5 +62,10 @@ describe("gamepad mapping", () => {
   it("passes raw axes through", () => {
     const command = mapGamepad(snapshot([0.1, 0.2, 0.3, 0.4]), DEFAULT_RC_MAPPING);
     expect([...command.raw]).toEqual([0.1, 0.2, 0.3, 0.4]);
+  });
+
+  it("reports connection changes", () => {
+    expect(gamepadStatusMessage(true)).toBe("Gamepad connected");
+    expect(gamepadStatusMessage(false)).toBe("Gamepad disconnected");
   });
 });
