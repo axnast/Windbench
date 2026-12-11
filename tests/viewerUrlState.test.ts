@@ -6,6 +6,7 @@ import {
   DEFAULT_VIEWER_DISTURBANCE,
 } from "../src/viewer/sim/disturbanceConfig";
 import {
+  clampViewerUrlState,
   parseViewerUrlState,
   serializeViewerUrlState,
   type ViewerUrlStateV1,
@@ -146,5 +147,64 @@ describe("viewer URL state", () => {
     expect(json).not.toContain("telemetry");
     expect(json).not.toContain('"trail"');
     expect(json).not.toContain('"stepCount"');
+  });
+
+  it("rejects malformed gains instead of trusting the JSON", () => {
+    for (const gains of [
+      5,
+      {},
+      { ...base().gains, position: null },
+      { ...base().gains, rate: { ...base().gains.rate, gains: { kp: 1e308, ki: 0.5, kd: 0.02 } } },
+      { ...base().gains, mass: Number.NaN },
+    ]) {
+      expect(clampViewerUrlState({ ...base(), gains })).toBeNull();
+    }
+  });
+
+  it("does not walk the prototype chain for a mission", () => {
+    const result = roundTrip({ ...base(), mission: "__proto__" as never });
+    expect(result).not.toBeNull();
+    expect(result!.mission).toBeNull();
+  });
+
+  it("falls back for a non-finite seed or state of charge", () => {
+    const result = roundTrip({
+      ...base(),
+      disturbance: { ...base().disturbance, seed: Number.NaN, stateOfCharge: Number.NaN },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.disturbance.seed).toBe(DEFAULT_VIEWER_DISTURBANCE.seed);
+    expect(result!.disturbance.stateOfCharge).toBe(1);
+  });
+
+  it("rejects a setpoint position that is not three numbers", () => {
+    expect(roundTrip({ ...base(), setpoint: { position: [0, 5] as never, yaw: 0 } })).toBeNull();
+  });
+
+  it("drops an uninstallable payload", () => {
+    const result = roundTrip({
+      ...base(),
+      disturbance: { ...base().disturbance, payload: { mass: 0, position: [0, 0, 0] } },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.disturbance.payload).toBeNull();
+  });
+
+  it("accepts a disturbance object with missing optional fields", () => {
+    const result = clampViewerUrlState({ ...base(), disturbance: {}, view: {} });
+    expect(result).not.toBeNull();
+    expect(result!.disturbance.seed).toBe(DEFAULT_VIEWER_DISTURBANCE.seed);
+    expect(result!.disturbance.stateOfCharge).toBe(1);
+    expect(result!.view.trailCapacity).toBe(600);
+  });
+
+  it("returns null instead of throwing for non-object input", () => {
+    expect(clampViewerUrlState(null)).toBeNull();
+    expect(clampViewerUrlState("nope")).toBeNull();
+    expect(clampViewerUrlState({ ...base(), setpoint: null })).toBeNull();
+  });
+
+  it("rejects an over-long hash before decoding", () => {
+    expect(parseViewerUrlState(`#s=${"A".repeat(5000)}`)).toBeNull();
   });
 });
