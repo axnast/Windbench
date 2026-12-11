@@ -7,9 +7,11 @@ import { makeHex } from "../src/core/multirotor/config";
 import {
   COST_KEYS,
   NONFINITE_COST,
+  NORMALIZED_FLOOR,
   TERM_WEIGHTS,
   createCostSuite,
   gradedPenalty,
+  logNormalized,
   rollout,
   tiltOf,
 } from "../src/core/tuning/cost";
@@ -107,6 +109,15 @@ describe("M6 tuning cost", () => {
     const second = suite.evaluate(base, SEEDS);
     expect(second).toEqual(first);
   }, 30_000);
+
+  it("floors a zero normalised term before the logarithm", () => {
+    expect(logNormalized(1)).toBe(0);
+    expect(logNormalized(0.5)).toBeCloseTo(Math.log(0.5), 12);
+    expect(logNormalized(0)).toBe(Math.log(NORMALIZED_FLOOR));
+    expect(Number.isFinite(logNormalized(0))).toBe(true);
+    expect(() => logNormalized(-1)).toThrow(RangeError);
+    expect(() => logNormalized(Number.NaN)).toThrow(RangeError);
+  });
 
   it("keeps latency opt-in and byte-identical at zero", () => {
     const plain = rollout(config, base, 1, "step", 2_000);

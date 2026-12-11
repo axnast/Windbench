@@ -99,6 +99,18 @@ export const TERM_FLOORS = {
   jitter: 1e-6,
 } as const;
 
+/** Normalised terms can reach exactly 0 (metric 0, baseline above its floor).
+ * The geometric mean would then be 0 for the whole candidate, so terms are
+ * floored before the log. This is a no-op for any term >= the floor. */
+export const NORMALIZED_FLOOR = 1e-12;
+
+export function logNormalized(value: number): number {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError("normalised term must be a finite non-negative number");
+  }
+  return Math.log(Math.max(value, NORMALIZED_FLOOR));
+}
+
 export interface TermBreakdown {
   readonly key: CostKey;
   readonly weight: number;
@@ -124,6 +136,12 @@ export interface RolloutMetrics {
   readonly maxTilt: number;
   readonly saturationSteps: number;
   readonly contactSteps: number;
+  /**
+   * Standard deviation of the per-step motor-speed increment over t >= 20 s
+   * (rad/s of speed change per 1 ms step). The v1.2 rejection metric is the
+   * std of Δω/dt in rad/s² over its own window; this M6 term is frozen and
+   * must not be changed without a new protocol.
+   */
   readonly jitter: number;
   /** Peak |motor speed derivative| over the run (rad/s²). */
   readonly peakMotorRate: number;
@@ -625,8 +643,9 @@ export function createCostSuite(
           const value = failed
             ? gradedPenalty(metrics.excess, metrics.nonfinite)
             : normalizedValue(key, metrics, baseline.get(`${seed}|${key}`)!);
-          logTotal += TERM_WEIGHTS[key] * Math.log(value);
-          termLogs.get(key)!.push(Math.log(value));
+          const logged = logNormalized(value);
+          logTotal += TERM_WEIGHTS[key] * logged;
+          termLogs.get(key)!.push(logged);
           if (metrics.failure !== null && termReasons.get(key) === null) {
             termReasons.set(key, metrics.failure);
           }
