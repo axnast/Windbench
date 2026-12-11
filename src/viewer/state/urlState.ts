@@ -292,7 +292,7 @@ export function serializeViewerUrlState(state: ViewerUrlStateV1): string | null 
 
 export function parseViewerUrlState(hash: string): ViewerUrlStateV1 | null {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
-  if (!raw.startsWith("s=") || raw.length > MAX_URL_STATE_LENGTH) return null;
+  if (!raw.startsWith("s=") || raw.length - 2 > MAX_URL_STATE_LENGTH) return null;
   try {
     const json = new TextDecoder().decode(fromBase64Url(raw.slice(2)));
     const parsed: unknown = JSON.parse(json);

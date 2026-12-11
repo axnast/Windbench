@@ -337,6 +337,7 @@ viewer.canvas.addEventListener("pointerup", (event: PointerEvent): void => {
   state = setManualSetpoint(state, setpoint);
   controls.setMission(null);
   controls.setWaypoint(setpoint);
+  notifyUrl();
 });
 
 viewer.renderer.setAnimationLoop((timeMs: number): void => {
@@ -405,7 +406,16 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
 window.addEventListener("resize", viewer.resize);
 
 window.addEventListener("keydown", (event: KeyboardEvent): void => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+  if (
+    event.repeat ||
+    event.target instanceof HTMLInputElement ||
+    event.target instanceof HTMLSelectElement ||
+    event.target instanceof HTMLTextAreaElement ||
+    event.target instanceof HTMLButtonElement ||
+    (event.target instanceof HTMLElement && event.target.isContentEditable)
+  ) {
+    return;
+  }
   switch (event.code) {
     case "Space":
       event.preventDefault();
