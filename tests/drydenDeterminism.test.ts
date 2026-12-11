@@ -82,6 +82,11 @@ describe("Dryden determinism and validation", () => {
     for (const wind of outputs.slice(1)) expect(wind).toEqual(outputs[0]);
   });
 
+  it("rejects a core step that cannot represent the update rate", () => {
+    // 100 Hz cannot be scheduled exactly on a 3 ms grid.
+    expect(() => drydenStep(initialTurbulenceState(1), PARAMS, 0.003)).toThrow(RangeError);
+  });
+
   it("is byte-identical for the same seed", () => {
     const a = runUpdates(4242, 2_000, 0.001);
     const b = runUpdates(4242, 2_000, 0.001);

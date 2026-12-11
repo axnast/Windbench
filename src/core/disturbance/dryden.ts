@@ -240,7 +240,19 @@ export function drydenStep(
   if (dt <= 0) throw new RangeError("dt must be positive");
 
   const filter = drydenConstants(params);
-  const stepsPerUpdate = Math.max(1, Math.round(1 / (params.rateHz * dt)));
+  // The van Loan discretisation is built for 1/rateHz. A core step that does
+  // not divide that period would silently change the realised update rate, so
+  // reject it instead of running a different process than requested.
+  const stepsPerUpdate = Math.round(1 / (params.rateHz * dt));
+  if (
+    stepsPerUpdate < 1 ||
+    Math.abs(stepsPerUpdate * dt * params.rateHz - 1) > 1e-9
+  ) {
+    throw new RangeError(
+      `turbulence rateHz=${params.rateHz} is not representable at dt=${dt} s; ` +
+        `choose a dt that divides ${1 / params.rateHz} s`,
+    );
+  }
   const steps = state.stepsSinceUpdate + 1;
   if (steps < stepsPerUpdate) {
     return {

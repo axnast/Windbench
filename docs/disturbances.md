@@ -59,8 +59,8 @@ second-order channels use the realisation `x1' = x2`,
 `x2' = -x1/τ² - 2x2/τ + n`, `y = (k/τ²)x1 + (√3 k/τ)x2`, discretised exactly
 at 100 Hz by the van Loan method with a fixed-step, scaling-and-squaring matrix
 exponential (only `+ - * /`, so results are deterministic). Between updates the
-last wind vector is zero-order held. The core step size does not change the
-realisation as long as it divides the 10 ms update interval.
+last wind vector is zero-order held. A core step that does not divide the 10 ms
+update interval is rejected rather than silently changing the realised rate.
 
 | Scenario id | σ_w (m/s) | Mean (m/s) | U_ref (m/s) |
 |---|---:|---:|---:|

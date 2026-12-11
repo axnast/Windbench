@@ -168,6 +168,21 @@ describe("raw sensors", () => {
     expect(() => validateRawSensorParams(params({ gpsRateHz: 0 }))).toThrow(RangeError);
   });
 
+  it("rejects a core step that cannot represent the configured sensor rates", () => {
+    const config = makeHex();
+    // 50 Hz cannot be scheduled exactly on a 3 ms grid.
+    expect(() =>
+      rawSensorStep(
+        initialRawSensorState(SEEDS),
+        params(),
+        body(),
+        config,
+        STILL_AIR,
+        0.003,
+      ),
+    ).toThrow(/not representable/);
+  });
+
   it("new seed streams do not disturb the existing wind stream", () => {
     // Seed derivation is independent by construction; assert distinct streams.
     expect(SEEDS.imu).not.toBe(SEEDS.baro);

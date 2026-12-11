@@ -79,7 +79,16 @@ export function initialRawSensorState(seeds: RawSensorSeeds): RawSensorState {
 }
 
 function intervalFor(rateHz: number, dt: number): number {
-  return Math.max(1, Math.round(1 / (rateHz * dt)));
+  // Sample-and-hold is exact only when the core step divides the sample
+  // period; otherwise the realised rate would silently differ from rateHz.
+  const interval = Math.round(1 / (rateHz * dt));
+  if (interval < 1 || Math.abs(interval * dt * rateHz - 1) > 1e-9) {
+    throw new RangeError(
+      `sensor rate ${rateHz} Hz is not representable at dt=${dt} s; ` +
+        `choose a dt that divides ${1 / rateHz} s`,
+    );
+  }
+  return interval;
 }
 
 function wrap(value: number): number {
