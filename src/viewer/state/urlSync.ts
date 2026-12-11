@@ -11,7 +11,10 @@ export function loadUrlState(): ViewerUrlStateV1 | null {
 }
 
 /** Debounced `replaceState`; no history entries are created. */
-export function installUrlSync(getState: () => ViewerUrlStateV1): {
+export function installUrlSync(
+  getState: () => ViewerUrlStateV1,
+  onSkip?: () => void,
+): {
   readonly notify: () => void;
 } {
   let timer: number | null = null;
@@ -21,7 +24,10 @@ export function installUrlSync(getState: () => ViewerUrlStateV1): {
       timer = window.setTimeout(() => {
         timer = null;
         const encoded = serializeViewerUrlState(getState());
-        if (encoded === null) return;
+        if (encoded === null) {
+          onSkip?.();
+          return;
+        }
         window.history.replaceState(null, "", `#s=${encoded}`);
       }, 150);
     },

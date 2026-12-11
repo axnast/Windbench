@@ -103,7 +103,7 @@ export function createPlotsPanel(
         series("y sp", "y sp", "#86efac", true, false, pointsOf(samples, (s) => s.positionSp[1])),
         series("z sp", "z sp", "#93c5fd", true, false, pointsOf(samples, (s) => s.positionSp[2])),
       ];
-      if (state.estimatedMeasurement !== null) {
+      if (samples.some((sample) => sample.estimatedPosition !== null)) {
         positionSeries.push(
           series("x est", "x est", "#f472b6", true, false, optionalPoints(samples, (s) => s.estimatedPosition?.[0])),
           series("y est", "y est", "#a78bfa", true, false, optionalPoints(samples, (s) => s.estimatedPosition?.[1])),

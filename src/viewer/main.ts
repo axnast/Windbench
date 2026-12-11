@@ -260,7 +260,9 @@ const controls: ControlsView = createControls(app, params, {
     gamepadEnabled = enabled;
     gamepadConnected = null;
     controls.setGamepad(enabled);
-    flashStatus(enabled ? "Gamepad enabled" : "Gamepad disabled");
+    // On enable, the next poll reports connected/disconnected; on disable,
+    // say so directly.
+    if (!enabled) flashStatus("Gamepad disabled");
   },
   onCopyLink(): void {
     const encoded = serializeViewerUrlState(currentUrlState());
@@ -276,7 +278,7 @@ const controls: ControlsView = createControls(app, params, {
   },
 });
 
-urlSync = installUrlSync(currentUrlState);
+urlSync = installUrlSync(currentUrlState, () => flashStatus("Link too long"));
 
 /** Show a transient message; the periodic status line will not overwrite it. */
 function flashStatus(text: string, holdMs = 2000): void {
@@ -404,6 +406,11 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
 });
 
 window.addEventListener("resize", viewer.resize);
+
+// A share link pasted into the address bar replaces the whole viewer state;
+// a reload is the simplest way to start a fresh flight from it. The app's own
+// history.replaceState calls do not fire hashchange.
+window.addEventListener("hashchange", () => window.location.reload());
 
 window.addEventListener("keydown", (event: KeyboardEvent): void => {
   if (
