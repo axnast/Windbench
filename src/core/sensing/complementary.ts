@@ -80,8 +80,9 @@ function initialize(data: ComplementaryData, raw: RawSensors): ComplementaryData
   const a = normalize(raw.accel);
   let orientation: Quat = QUAT_IDENTITY;
   if (a !== null) {
-    // Rotation taking body +z onto the measured specific-force direction.
-    const axis: Vec3 = cross([0, 0, 1], a);
+    // Rotation taking the measured specific-force direction back onto body
+    // +z: q must satisfy R(q)·a = z_world, so the axis is a × z (not z × a).
+    const axis: Vec3 = cross(a, [0, 0, 1]);
     const angle = Math.acos(Math.min(1, Math.max(-1, a[2])));
     const tilt = Math.hypot(axis[0], axis[1], axis[2]) < 1e-9
       ? QUAT_IDENTITY

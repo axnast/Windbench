@@ -53,6 +53,15 @@ describe("complementary estimator", () => {
     expect(state.data.initialized).toBe(true);
   });
 
+  it("initialises a tilted first sample with the correct sign", () => {
+    const roll = (20 * Math.PI) / 180;
+    const state = run(1, 0.001, params(), () =>
+      raw({ accel: [0, 9.81 * Math.sin(roll), 9.81 * Math.cos(roll)] }),
+    );
+    const euler = quatToEulerZYX(state.data.orientation);
+    expect(euler[0]).toBeCloseTo(roll, 3);
+  });
+
   it("stays level with static level measurements", () => {
     const state = run(10_000, 0.001, params(), (step) =>
       raw({ fresh: { baro: step % 20 === 0, gps: step % 100 === 0, mag: step % 20 === 0 } }),
