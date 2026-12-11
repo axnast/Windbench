@@ -254,6 +254,7 @@ export function collectRejectionMetrics(
   let jitterCount = 0;
   let sustainedSteps = 0;
   let saturatedSteps = 0;
+  let windowSaturatedSteps = 0;
   let estimateSq = 0;
   let estimateCount = 0;
   const horizontal: number[] = [];
@@ -284,6 +285,7 @@ export function collectRejectionMetrics(
     previousSpeeds = sample.motorSpeeds;
 
     if (inWindow) {
+      if (sample.saturated) windowSaturatedSteps++;
       const p = sample.position;
       const error = Math.hypot(p[0], p[1], p[2] - HOVER_SETPOINT[2]);
       sumSq += error * error;
@@ -298,8 +300,12 @@ export function collectRejectionMetrics(
     }
   }
 
-  const saturatedFraction = sustainedSteps > 0 ? saturatedSteps / sustainedSteps : 0;
-  if (saturatedFraction > SATURATION_THRESHOLD) failures++;
+  // A1's sustained-saturation rule starts at 5 s ...
+  const failureSaturatedFraction =
+    sustainedSteps > 0 ? saturatedSteps / sustainedSteps : 0;
+  if (failureSaturatedFraction > SATURATION_THRESHOLD) failures++;
+  // ... while the reported §5 metric is the fraction of the metric window.
+  const saturatedFraction = count > 0 ? windowSaturatedSteps / count : 0;
   horizontal.sort((a, b) => a - b);
   const p95Index = horizontal.length > 0
     ? Math.min(horizontal.length - 1, Math.ceil(0.95 * horizontal.length) - 1)

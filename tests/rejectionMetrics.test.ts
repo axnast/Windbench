@@ -58,8 +58,21 @@ describe("protocol §5 rejection metrics", () => {
       sample({ time: 10, failure: "ground contact" }),
     ];
     const metrics = collectRejectionMetrics(samples);
-    expect(metrics.saturatedFraction).toBeCloseTo(2 / 5, 12);
+    // The failure rule uses t >= 5 s: 2 of 5 saturated there is over 20%.
     expect(metrics.failures).toBe(2);
+    // The reported metric is the §5 window fraction; only t=10 is in it.
+    expect(metrics.saturatedFraction).toBe(0);
+  });
+
+  it("reports the saturation fraction over the §5 metric window", () => {
+    const metrics = collectRejectionMetrics([
+      sample({ time: 9.999, saturated: true }),
+      sample({ time: 10, saturated: true }),
+      sample({ time: 11, saturated: false }),
+      sample({ time: 12, saturated: false }),
+      sample({ time: 120, saturated: true }),
+    ]);
+    expect(metrics.saturatedFraction).toBeCloseTo(1 / 3, 12);
   });
 
   it("takes tilt and rate over the whole run, not just the metric window", () => {

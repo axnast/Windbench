@@ -11,7 +11,7 @@ import {
 describe("benchmark bootstrap statistics", () => {
   it("computes means and nearest-rank percentiles", () => {
     expect(mean([1, 2, 3])).toBe(2);
-    expect(percentile([1, 2, 3, 4], 0.5)).toBe(3);
+    expect(percentile([1, 2, 3, 4], 0.5)).toBe(2);
     expect(percentile([1, 2, 3, 4], 0)).toBe(1);
     expect(percentile([1, 2, 3, 4], 1)).toBe(4);
   });

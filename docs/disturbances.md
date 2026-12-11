@@ -71,7 +71,8 @@ update interval is rejected rather than silently changing the realised rate.
 
 Turbulence uses a **new, appended** splitmix32 offset
 (`TURBULENCE_SEED_OFFSET`), so the v1.1 wind, sensor and raw-sensor streams are
-unchanged. Every update consumes five independent Gaussians from that stream.
+unchanged. Every update uses five independent Gaussians from that stream (the
+sixth Box–Muller value is cached as the next spare).
 
 Validation (committed with the feature): band-integrated Welch PSD within 3 dB
 of the analytic spectrum over 0.05–10 Hz on all three axes; stationary variance

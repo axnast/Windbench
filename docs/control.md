@@ -116,7 +116,8 @@ The gate is therefore augmented with a **release** for persistent errors:
 ```
 vf        = vf + dt/(τ+dt) · (v - vf)      τ = 0.3 s, signed (noise-immune)
 stallTime = (|vf| < 0.06 m/s && |e| >= sep) ? stallTime + dt : 0
-released  = stallTime >= integralDwell, latched until |e| < sep or saturation
+released  = stallTime >= integralDwell, latched until |e| < sep, saturation,
+            motion away from the setpoint, or a setpoint change
 integrate iff !pushFurther && (|e| < sep || e·v <= 0 || released)
 integral contribution is multiplied by integralTrimGain while released
 ```

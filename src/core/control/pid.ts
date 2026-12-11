@@ -83,8 +83,6 @@ export function pidStep(
   const d = config.gains.kd * derivative;
   const candidate =
     p + config.gains.ki * candidateIntegral + d;
-  const saturating =
-    candidate > config.maxOutput || candidate < config.minOutput;
   const pushFurther =
     (candidate > config.maxOutput && error > 0) ||
     (candidate < config.minOutput && error < 0);
@@ -95,7 +93,7 @@ export function pidStep(
     config.maxOutput,
     Math.max(config.minOutput, unclamped),
   );
-  const saturated = saturating || unclamped !== output;
+  const saturated = unclamped !== output;
 
   return {
     state: { integral, derivative, lastMeasurement: measurement },

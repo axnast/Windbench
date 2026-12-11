@@ -284,7 +284,7 @@ export function drydenStep(
   }
 
   // Five Gaussians per update: one for u, two for v, two for w. The sixth
-  // value of the second Box–Muller triple is discarded, deterministically.
+  // Box-Muller value stays cached in the PRNG state as the next spare.
   const first = nextGaussian3(state.prng);
   const second = nextGaussian3(first.state);
   const u = filter.u.decay * state.u + filter.u.innovation * first.values[0]!;

@@ -15,7 +15,9 @@ export function mean(values: readonly number[]): number {
 export function percentile(sorted: readonly number[], fraction: number): number {
   if (sorted.length === 0) throw new RangeError("percentile of an empty array");
   if (!(fraction >= 0 && fraction <= 1)) throw new RangeError("fraction must be in [0,1]");
-  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
+  // Nearest rank: the smallest value whose cumulative share reaches `fraction`.
+  const rank = Math.min(sorted.length, Math.max(1, Math.ceil(fraction * sorted.length)));
+  return sorted[rank - 1]!;
 }
 
 /** Fraction of paired differences below zero (tuned better than baseline). */
