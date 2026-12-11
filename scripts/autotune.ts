@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 
-import { loadAirframe, configDigest, defaultResultPath } from "./lib/airframeCli";
+import { loadAirframe, configDigest, defaultResultPath, safeAirframeName } from "./lib/airframeCli";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import { makeHex } from "../src/core/multirotor/config";
@@ -165,7 +165,7 @@ async function main(): Promise<void> {
   const config = airframe?.config ?? makeHex({ groundPlane: true });
   const airframeName = airframe?.spec.name ?? "default-hex";
   const configSha256 = airframe?.configSha256 ?? configDigest(config);
-  const suffix = airframe === null ? "" : `_${airframeName.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  const suffix = airframe === null ? "" : `_${safeAirframeName(airframeName)}`;
   const CHECKPOINT = `out/autotune${suffix}_checkpoint.json`;
   const HISTORY = `out/autotune${suffix}_history.csv`;
   const RESULT = OUT_PATH ?? defaultResultPath(airframe === null ? null : airframeName);

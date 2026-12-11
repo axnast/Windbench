@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import { runMission } from "../src/core/simulation/stepMission";
-import { loadAirframe } from "./lib/airframeCli";
+import { loadAirframe, safeAirframeName } from "./lib/airframeCli";
 
 function configArgument(argv: readonly string[]): string {
   const index = argv.indexOf("--config");
@@ -38,7 +38,7 @@ const rows = [
     ].join(","),
   ),
 ];
-const output = `out/${spec.name}-simulate.csv`;
+const output = `out/${safeAirframeName(spec.name)}-simulate.csv`;
 mkdirSync("out", { recursive: true });
 writeFileSync(output, `${rows.join("\n")}\n`, "utf8");
 

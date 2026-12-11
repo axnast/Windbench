@@ -20,6 +20,11 @@ export function configDigest(config: MultirotorConfig): string {
   return createHash("sha256").update(JSON.stringify(config)).digest("hex");
 }
 
+/** Filesystem-safe airframe name for generated artifacts. */
+export function safeAirframeName(name: string): string {
+  return name.replace(/[^A-Za-z0-9_-]/g, "_");
+}
+
 /**
  * Default gains output for a tuning run. The default hex keeps the committed
  * `data/tunedGains.json`; any other airframe gets its own file under `out/` so
@@ -27,8 +32,7 @@ export function configDigest(config: MultirotorConfig): string {
  */
 export function defaultResultPath(airframeName: string | null): string {
   if (airframeName === null) return "data/tunedGains.json";
-  const safe = airframeName.replace(/[^A-Za-z0-9_-]/g, "_");
-  return `out/autotune_${safe}-gains.json`;
+  return `out/autotune_${safeAirframeName(airframeName)}-gains.json`;
 }
 
 export function loadAirframe(path: string): LoadedAirframe {  let text: string;
