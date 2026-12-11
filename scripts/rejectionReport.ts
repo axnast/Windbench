@@ -58,6 +58,12 @@ function fmt(value: number, digits = 4): string {
   return value.toFixed(digits);
 }
 
+function mean(values: readonly number[]): number {
+  return values.length === 0
+    ? 0
+    : values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
 function main(): void {
   const seeds = parseSeeds(argument("seeds", "1,2,3,4,5"));
   const steps = Number(argument("steps", String(REJECTION_STEPS)));
@@ -130,27 +136,32 @@ function main(): void {
           );
           continue;
         }
-        const last = rows[rows.length - 1]!;
         // A1 is a per-seed rule: report failures summed over all seeds (and
         // both paired arms) rather than only the final seed's count.
         const failureCount = rows.reduce(
           (sum, row) => sum + row.on.failures + (turbulence === "both" ? row.off.failures : 0),
           0,
         );
-        const rmsOn = rows.reduce((sum, row) => sum + row.on.rms3d, 0) / rows.length;
-        const rmsOff = rows.reduce((sum, row) => sum + row.off.rms3d, 0) / rows.length;
+        const rmsOn = mean(rows.map((row) => row.on.rms3d));
+        const rmsOff = mean(rows.map((row) => row.off.rms3d));
         const ratio = turbulence === "both"
           ? aggregatePaired(rows).meanRatio
           : Number.NaN;
+        const activity = mean(rows.map((row) => row.on.actuatorActivity));
+        const jitter = mean(rows.map((row) => row.on.jitter));
+        const tilt = mean(rows.map((row) => row.on.maxTilt));
+        const estimateValues = rows
+          .map((row) => row.on.disturbanceEstimateRms)
+          .filter((value): value is number => value !== null);
+        const estimate = estimateValues.length === 0 ? null : mean(estimateValues);
         console.log(
           `${arm.padEnd(6)}${gainLabel.padEnd(8)}${scenario.padEnd(16)}${feedback.padEnd(16)}` +
-            `${String(rows.length).padStart(5)}      ${fmt(rmsOn)}   ${fmt(rmsOff)}  ` +
+            `${String(rows.length).padStart(5)}      ${fmt(rmsOn)}   ` +
+            `${turbulence === "both" ? fmt(rmsOff) : "    -"}  ` +
             `${Number.isNaN(ratio) ? "    -" : fmt(ratio)}  ` +
-            `${String(failureCount).padStart(4)}   ${fmt(last.on.actuatorActivity, 5)}  ` +
-            `${fmt(last.on.jitter, 5)}  ${fmt(last.on.maxTilt, 3)}  ` +
-            `${last.on.disturbanceEstimateRms === null
-              ? "    -"
-              : fmt(last.on.disturbanceEstimateRms)}`,
+            `${String(failureCount).padStart(4)}   ${fmt(activity, 5)}  ` +
+            `${fmt(jitter, 5)}  ${fmt(tilt, 3)}  ` +
+            `${estimate === null ? "    -" : fmt(estimate)}`,
         );
       }
     }
