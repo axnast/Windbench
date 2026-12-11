@@ -19,7 +19,7 @@ import { REALISTIC_PACK } from "../src/core/disturbance/battery";
 import { disturbanceParamsFor } from "../src/core/disturbance/scenario";
 import { createDisturbanceState } from "../src/core/disturbance/step";
 import type { DisturbanceParams } from "../src/core/disturbance/types";
-import { makeHex, type MultirotorConfig } from "../src/core/multirotor/config";
+import { hoverMotorSpeeds, makeHex, type MultirotorConfig } from "../src/core/multirotor/config";
 import type { MultirotorState } from "../src/core/multirotor/dynamics";
 import { DEFAULT_RAW_SENSOR_PARAMS } from "../src/core/sensing/types";
 import { simulateStep, type CoreState } from "../src/core/simulation/loop";
@@ -56,9 +56,7 @@ function parseOptions(argv: readonly string[]): Options {
 }
 
 function initialState(config: MultirotorConfig, params: DisturbanceParams | null): CoreState {
-  const hover = Math.sqrt(
-    (config.mass * 9.81) / (config.motors.length * config.motors[0]!.kT),
-  );
+  const hover = hoverMotorSpeeds(config);
   const multirotor: MultirotorState = {
     body: {
       position: [0, 0, 5],
@@ -66,7 +64,7 @@ function initialState(config: MultirotorConfig, params: DisturbanceParams | null
       orientation: [1, 0, 0, 0],
       angularVelocity: [0, 0, 0],
     },
-    motorSpeeds: config.motors.map(() => hover),
+    motorSpeeds: [...hover],
   };
   return {
     multirotor,

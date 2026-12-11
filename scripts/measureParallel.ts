@@ -11,7 +11,6 @@ const STEPS_PER_WORKER = 60_000;
 const WORKER_COUNTS = [1, 2, 4, 6, 8, 11, 12] as const;
 
 function measure(workers: number): Promise<{ wallMs: number; stepsPerSecond: number }> {
-  const start = performance.now();
   const done = Array.from({ length: workers }, () =>
     new Promise<void>((resolve, reject) => {
       const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
@@ -20,10 +19,15 @@ function measure(workers: number): Promise<{ wallMs: number; stepsPerSecond: num
           workerModule: new URL("./lib/rolloutWorker.ts", import.meta.url).href,
         },
       });
-      worker.on("message", () => resolve());
+      worker.on("message", () => {
+        void worker.terminate();
+        resolve();
+      });
       worker.on("error", reject);
     }),
   );
+  // Start the clock once the workers exist: this is throughput, not startup.
+  const start = performance.now();
   return Promise.all(done).then(() => {
     const wallMs = performance.now() - start;
     return {
@@ -34,6 +38,7 @@ function measure(workers: number): Promise<{ wallMs: number; stepsPerSecond: num
 }
 
 async function main(): Promise<void> {
+  await measure(1); // warm-up, discarded
   const single = await measure(1);
   console.log(
     `single worker: ${Math.round(single.stepsPerSecond).toLocaleString()} steps/s ` +

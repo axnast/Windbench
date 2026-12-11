@@ -186,6 +186,12 @@ async function main(): Promise<void> {
       ),
     ),
   );
+  if (!valid[tunedIndex]) {
+    throw new Error(
+      "the autotuned candidate has no valid RMS in at least one scenario; " +
+        "refusing to report misleading ratios (the CSV has been written)",
+    );
+  }
   const csv = ["variant,scenario,seed,rms_m,rms_20_60,rms_90_120,overshoot_m,settling_s,ise,max_tilt_rad,saturation_steps,jitter,contact_steps,failure"];
   for (let variant = 0; variant < VARIANTS.length; variant++) {
     for (const key of [...BENCHMARK_SCENARIOS, ...SECONDARY]) {
