@@ -15,10 +15,23 @@ describe("manualSetpoint", () => {
     expect(manualSetpoint(base, command([1, 0, 0], 0, false), 0.016)).toBe(base);
   });
 
-  it("moves the target forward", () => {
+  it("moves the target forward at the commanded velocity", () => {
     const next = manualSetpoint(base, command([2, 0, 0]), 0.016);
-    expect(next.position[0]).toBeCloseTo(0.4, 9);
+    expect(next.position[0]).toBeCloseTo(0.032, 9);
     expect(next.velocity).toEqual([2, 0, 0]);
+  });
+
+  it("advances at the commanded speed regardless of call rate", () => {
+    let fast = base;
+    for (let index = 0; index < 60; index++) {
+      fast = manualSetpoint(fast, command([1, 0, 0]), 1 / 60);
+    }
+    let slow = base;
+    for (let index = 0; index < 600; index++) {
+      slow = manualSetpoint(slow, command([1, 0, 0]), 1 / 600);
+    }
+    expect(fast.position[0]).toBeCloseTo(1, 12);
+    expect(slow.position[0]).toBeCloseTo(1, 12);
   });
 
   it("wraps yaw", () => {
