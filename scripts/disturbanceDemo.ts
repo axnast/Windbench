@@ -100,23 +100,27 @@ const ROWS: readonly Row[] = [
   { label: "+20% mass", disturbance: heavyPayload },
 ].filter((_, index) => !QUICK || index < 3);
 
-function cell(params: ControllerParams, disturbance: DisturbanceParams, start: number, end: number): number {
+/** Both window RMS values from ONE flight: the windows share the same run. */
+function cellWindows(params: ControllerParams, disturbance: DisturbanceParams): readonly number[] {
   const plant = { config, params };
   // A tiny trail keeps this long batch cheap; telemetry writes are unaffected.
   let state = createSimulation(plant, MISSIONS.hover, 16, disturbance);
-  let sumSquared = 0;
-  let count = 0;
+  const sumSquared: number[] = WINDOWS.map(() => 0);
+  const count: number[] = WINDOWS.map(() => 0);
   for (let step = 0; step < STEPS; step++) {
     state = stepOnce(state, plant);
     const time = (step + 1) * DT;
-    if (time >= start && time <= end) {
-      const position = state.multirotor.body.position;
-      const error = Math.hypot(position[0], position[1], position[2] - 5);
-      sumSquared += error * error;
-      count++;
+    const position = state.multirotor.body.position;
+    const error = Math.hypot(position[0], position[1], position[2] - 5);
+    for (let window = 0; window < WINDOWS.length; window++) {
+      const [start, end] = WINDOWS[window]!;
+      if (time >= start && time <= end) {
+        sumSquared[window] = sumSquared[window]! + error * error;
+        count[window] = count[window]! + 1;
+      }
     }
   }
-  return Math.sqrt(sumSquared / count);
+  return WINDOWS.map((_, window) => Math.sqrt(sumSquared[window]! / count[window]!));
 }
 
 function stats(values: readonly number[]): Cell {
@@ -138,11 +142,16 @@ function main(): void {
 
   for (const row of ROWS) {
     for (const variant of VARIANTS) {
-      for (const [start, end] of WINDOWS) {
-        const values = SEEDS.map((seed) =>
-          cell(variant.params, row.disturbance(seed), start, end),
-        );
-        const s = stats(values);
+      const perWindow: number[][] = WINDOWS.map(() => []);
+      for (const seed of SEEDS) {
+        const values = cellWindows(variant.params, row.disturbance(seed));
+        for (let window = 0; window < WINDOWS.length; window++) {
+          perWindow[window]!.push(values[window]!);
+        }
+      }
+      for (let window = 0; window < WINDOWS.length; window++) {
+        const [start, end] = WINDOWS[window]!;
+        const s = stats(perWindow[window]!);
         csv.push(`${row.label},${variant.label},${start}-${end},${s.mean.toFixed(6)},${s.min.toFixed(6)},${s.max.toFixed(6)}`);
         results.push(
           `${row.label.padEnd(14)} | ${variant.label.padEnd(26)} | ${`${start}-${end}`.padEnd(7)} | ${fmt(s)}`,
