@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createDisturbanceState } from "../src/core/disturbance/step";
+import { createDisturbanceState, isDisturbanceActive } from "../src/core/disturbance/step";
 import { DEFAULT_RAW_SENSOR_PARAMS } from "../src/core/sensing/types";
 import { SCENARIO_IDS } from "../src/core/disturbance/scenario";
 import {
@@ -52,6 +52,13 @@ describe("turbulence scenario presets", () => {
     expect(params.battery.enabled).toBe(true);
     expect(params.sensors.enabled).toBe(false);
     expect(() => createDisturbanceState(params)).not.toThrow();
+  });
+
+  it("does not report turbulence as active when wind is disabled", () => {
+    const params = turbulenceParamsFor("turb-gusty", 1);
+    expect(isDisturbanceActive(params)).toBe(true);
+    const windOff = { ...params, wind: { ...params.wind, enabled: false } };
+    expect(isDisturbanceActive(windOff)).toBe(false);
   });
 
   it("keeps mean wind identical in the paired off-run", () => {

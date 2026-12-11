@@ -82,13 +82,14 @@ export function validateDisturbanceParams(params: DisturbanceParams): void {
 
 /** True only when at least one model can affect the flight. */
 export function isDisturbanceActive(params: DisturbanceParams): boolean {
+  // Turbulence is a wind sub-model: windStep ignores it when wind is disabled,
+  // so it must not make the disturbance boundary look active on its own.
   return (
     params.wind.enabled ||
     params.sensors.enabled ||
     params.battery.enabled ||
     params.payload !== null ||
-    params.rawSensors?.enabled === true ||
-    params.wind.turbulence?.enabled === true
+    params.rawSensors?.enabled === true
   );
 }
 
