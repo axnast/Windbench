@@ -15,6 +15,8 @@ describe("airframe example missions", () => {
       expect(step).toBeDefined();
       expect(step!.overshoot).toBeLessThan(0.3);
       expect(step!.settlingTime).toBeLessThan(25);
+      // A 5 m step cannot settle in milliseconds; the time is in seconds.
+      expect(step!.settlingTime).toBeGreaterThan(1);
       expect(step!.finalError).toBeLessThan(0.15);
       expect(last.position[0]).toBeGreaterThan(4.8);
       expect(Math.abs(last.position[2] - 5)).toBeLessThan(0.2);

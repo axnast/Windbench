@@ -100,7 +100,7 @@ export function runMission(
         error,
       });
       if (error < 0.1) reached = true;
-      if (error > band) lastOutside = (index + 1) * MISSION_DT;
+      if (error > band) lastOutside = index + 1;
       if (reached && deltaLength > 0) {
         overshoot = Math.max(
           overshoot,

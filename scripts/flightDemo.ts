@@ -101,7 +101,7 @@ function runPhase(
 
   let reached = false;
   let overshoot = 0;
-  let lastOutside = 0;
+  let lastOutside = -1;
   let finalWindowMaxError = 0;
 
   for (let step = 0; step < phase.steps; step++) {
