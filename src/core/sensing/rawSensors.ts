@@ -16,9 +16,10 @@ import type { PrngState } from "../disturbance/types";
 import { validateOnce } from "../validation";
 import { quatToEulerZYX } from "../math/quat";
 import type { Vec3 } from "../math/vec3";
-import type {
-  Environment,
-  MultirotorState,
+import {
+  limitMotorSpeeds,
+  type Environment,
+  type MultirotorState,
 } from "../multirotor/dynamics";
 import type { MultirotorConfig } from "../multirotor/config";
 import { specificForceBody } from "./specificForce";
@@ -149,7 +150,11 @@ export function rawSensorStep(
   );
 
   const trueOmega = multirotor.body.angularVelocity;
-  const force = specificForceBody(multirotor, config, environment);
+  const force = specificForceBody(
+    limitMotorSpeeds(multirotor, config),
+    config,
+    environment,
+  );
   const gyro: Vec3 = [
     trueOmega[0] + gyroBias[0] + params.gyroWhiteSigma * gyroWhite.values[0],
     trueOmega[1] + gyroBias[1] + params.gyroWhiteSigma * gyroWhite.values[1],

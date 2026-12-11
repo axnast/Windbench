@@ -183,6 +183,14 @@ describe("raw sensors", () => {
     ).toThrow(/not representable/);
   });
 
+  it("clamps overspeeding rotors before computing the accelerometer", () => {
+    const config = makeHex({ maxOmega: 400 });
+    // body() hovers at ~495 rad/s with the default motors, above this ceiling.
+    expect(() =>
+      rawSensorStep(initialRawSensorState(SEEDS), params(), body(), config, STILL_AIR, 0.001),
+    ).not.toThrow();
+  });
+
   it("new seed streams do not disturb the existing wind stream", () => {
     // Seed derivation is independent by construction; assert distinct streams.
     expect(SEEDS.imu).not.toBe(SEEDS.baro);

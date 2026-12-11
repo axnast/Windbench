@@ -16,7 +16,7 @@
  * chosen to be physically plausible, not measured values.
  */
 
-import { mat3FromDiagonal, mat3Inverse, type Mat3 } from "../math/mat3";
+import { mat3Determinant, mat3FromDiagonal, type Mat3 } from "../math/mat3";
 import { vec3Length, type Vec3 } from "../math/vec3";
 import { DEFAULT_GRAVITY, type RigidBodyParams } from "../rigidBody";
 
@@ -138,8 +138,25 @@ export function validateConfig(config: MultirotorConfig): void {
       throw new RangeError("inertia must contain only finite numbers");
     }
   }
-  // Throws for a singular (or non-positive-definite) inertia tensor.
-  mat3Inverse(config.inertia);
+  const inertia = config.inertia;
+  const symmetric = (a: number, b: number): boolean =>
+    Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
+  if (
+    !symmetric(inertia[1], inertia[3]) ||
+    !symmetric(inertia[2], inertia[6]) ||
+    !symmetric(inertia[5], inertia[7])
+  ) {
+    throw new RangeError("inertia must be symmetric");
+  }
+  // Sylvester's criterion for a symmetric positive-definite 3x3 matrix.
+  const minor2 = inertia[0] * inertia[4] - inertia[1] * inertia[3];
+  if (
+    !(inertia[0] > 0) ||
+    !(minor2 > 0) ||
+    !(mat3Determinant(inertia) > 0)
+  ) {
+    throw new RangeError("inertia must be positive definite");
+  }
 
   assertFiniteVec3("gravity", config.gravity);
   assertNonNegativeVec3("drag.linear", config.drag.linear);

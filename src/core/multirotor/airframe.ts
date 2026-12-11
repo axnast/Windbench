@@ -101,7 +101,9 @@ function triple(value: unknown, path: string): Vec3 {
 export function parseAirframeSpec(json: string): AirframeSpec {
   let raw: unknown;
   try {
-    raw = JSON.parse(json);
+    // Windows editors often prepend a UTF-8 BOM, which JSON.parse rejects.
+    const text = json.charCodeAt(0) === 0xfeff ? json.slice(1) : json;
+    raw = JSON.parse(text);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new SyntaxError(`airframe: invalid JSON: ${detail}`);

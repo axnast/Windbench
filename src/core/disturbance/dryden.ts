@@ -149,17 +149,27 @@ function secondOrder(tau: number, dt: number, sigma: number): SecondOrderFilter 
     [0, 0, -dt, 2 * invTau * dt],
   ];
   const exp = expm(m);
-  const q00 = exp[0]![2]!;
-  const q01 = exp[0]![3]!;
-  const q11 = exp[1]![3]!;
+  const f00 = exp[0]![0]!;
+  const f01 = exp[0]![1]!;
+  const f10 = exp[1]![0]!;
+  const f11 = exp[1]![1]!;
+  // The top-right block is G = Qd·F^-T, so the discrete process covariance is
+  // Qd = G·F^T (G is not symmetric). Average the two equivalent cross-term
+  // expressions to keep Qd exactly symmetric for the Cholesky factor.
+  const g00 = exp[0]![2]!;
+  const g01 = exp[0]![3]!;
+  const g10 = exp[1]![2]!;
+  const g11 = exp[1]![3]!;
+  const q00 = g00 * f00 + g01 * f01;
+  const q01 =
+    0.5 * (g00 * f10 + g01 * f11 + g10 * f00 + g11 * f01);
+  const q11 = g10 * f10 + g11 * f11;
+  // Lower Cholesky factor L of Qd: the noise enters as L·[n1, n2].
   const l00 = Math.sqrt(Math.max(0, q00));
   const l10 = l00 > 0 ? q01 / l00 : 0;
   const l11 = Math.sqrt(Math.max(0, q11 - l10 * l10));
   return {
-    f00: exp[0]![0]!,
-    f01: exp[0]![1]!,
-    f10: exp[1]![0]!,
-    f11: exp[1]![1]!,
+    f00, f01, f10, f11,
     l00, l10, l11,
     c1: k * invTau2,
     c2: Math.sqrt(3) * k * invTau,
@@ -244,7 +254,7 @@ function advanceSecondOrder(
   const x0 = state[0]!;
   const x1 = state[1]!;
   return [
-    filter.f00 * x0 + filter.f01 * x1 + filter.l00 * n1 + filter.l10 * n2,
+    filter.f00 * x0 + filter.f01 * x1 + filter.l00 * n1,
     filter.f10 * x0 + filter.f11 * x1 + filter.l10 * n1 + filter.l11 * n2,
   ];
 }

@@ -44,7 +44,7 @@ import type {
 } from "../sensing/types";
 import { specificForceBody } from "../sensing/specificForce";
 import type { Vec3 } from "../math/vec3";
-import { STILL_AIR, stepMultirotorDetailed } from "../multirotor/dynamics";
+import { STILL_AIR, limitMotorSpeeds, stepMultirotorDetailed } from "../multirotor/dynamics";
 import type {
   Environment,
   MultirotorState,
@@ -217,7 +217,11 @@ export function simulateStep(
         "plant.observer needs rawSensors when legacy sensor noise is enabled",
       );
     } else {
-      force = specificForceBody(state.multirotor, trueConfig, environment);
+      force = specificForceBody(
+        limitMotorSpeeds(state.multirotor, trueConfig),
+        trueConfig,
+        environment,
+      );
     }
     measurement = { ...measurement, specificForce: force };
   }
@@ -235,12 +239,7 @@ export function simulateStep(
   // ceiling before the step (documented as an instantaneous ESC limit).
   const plantMultirotor =
     disturbed !== null && disturbed.diagnostics.maxOmegaScale < 1
-      ? {
-          ...state.multirotor,
-          motorSpeeds: state.multirotor.motorSpeeds.map((omega, index) =>
-            Math.min(omega, trueConfig.motors[index]?.maxOmega ?? omega),
-          ),
-        }
+      ? limitMotorSpeeds(state.multirotor, trueConfig)
       : state.multirotor;
   const result = stepMultirotorDetailed(
     plantMultirotor,

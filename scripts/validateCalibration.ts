@@ -34,7 +34,10 @@ export interface ValidationReport {
 }
 
 function readJson(path: string): JsonObject {
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const text = readFileSync(path, "utf8");
+  // Tolerate a UTF-8 BOM from Windows editors.
+  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const parsed: unknown = JSON.parse(body);
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`${path}: expected a JSON object`);
   }

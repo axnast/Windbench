@@ -17,6 +17,10 @@ function mutate(name: string, patch: Record<string, unknown>): string {
 }
 
 describe("airframe JSON spec", () => {
+  it("accepts a UTF-8 BOM", () => {
+    expect(parseAirframeSpec(`\uFEFF${example("quad")}`).name).toBe("example-quad");
+  });
+
   it("loads the three examples with the expected rotor count and ring inertia", () => {
     for (const [name, count] of [["quad", 4], ["hex", 6], ["octo", 8]] as const) {
       const spec = parseAirframeSpec(example(name));

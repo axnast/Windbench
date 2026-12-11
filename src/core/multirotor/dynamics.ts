@@ -287,8 +287,7 @@ export function dragForceBody(
 }
 
 /** Aerodynamic drag force in the world frame. */
-export function dragForceWorld(
-  body: RigidBodyState,
+export function dragForceWorld(  body: RigidBodyState,
   config: MultirotorConfig,
   environment: Environment = STILL_AIR,
 ): Vec3 {
@@ -305,6 +304,26 @@ export function dragForceWorld(
       config.drag,
     ),
   );
+}
+
+/**
+ * Project rotor speeds onto the config's speed ceiling. Returns the input
+ * object unchanged when every speed is already within limits.
+ */
+export function limitMotorSpeeds(
+  state: MultirotorState,
+  config: MultirotorConfig,
+): MultirotorState {
+  const over = state.motorSpeeds.some(
+    (omega, index) => omega > (config.motors[index]?.maxOmega ?? omega),
+  );
+  if (!over) return state;
+  return {
+    ...state,
+    motorSpeeds: state.motorSpeeds.map((omega, index) =>
+      Math.min(omega, config.motors[index]?.maxOmega ?? omega),
+    ),
+  };
 }
 
 /**

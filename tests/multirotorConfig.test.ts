@@ -331,6 +331,15 @@ describe("multirotor config validation", () => {
     ).toThrow(RangeError);
   });
 
+  test("rejects asymmetric or non-positive-definite inertia", () => {
+    expect(() => makeHex({ inertia: mat3FromDiagonal([-1, 1, 1]) })).toThrow(
+      /positive definite/,
+    );
+    expect(() => makeHex({ inertia: [1, 0.5, 0, 0, 1, 0, 0, 0, 1] })).toThrow(
+      /symmetric/,
+    );
+  });
+
   test("thrustToWeight rejects zero gravity", () => {
     expect(() => thrustToWeight({ ...base, gravity: [0, 0, 0] })).toThrow(
       RangeError,
