@@ -3,12 +3,13 @@
 import * as THREE from "three";
 
 import type { Vec3 } from "../../core/math/vec3";
-import { coreToThree } from "../coords";
+import { writeCoreToThree } from "../coords";
+import { ringAt, type RingBufferState } from "../sim/ringBuffer";
 
 export interface TrailVisual {
   readonly line: THREE.Line;
   readonly capacity: number;
-  update(positions: readonly Vec3[]): void;
+  update(buffer: RingBufferState<Vec3>): void;
   dispose(): void;
 }
 
@@ -31,13 +32,14 @@ export function createTrail(capacity: number): TrailVisual {
   return {
     line,
     capacity,
-    update(positions: readonly Vec3[]): void {
-      const count = Math.min(positions.length, capacity);
+    update(buffer: RingBufferState<Vec3>): void {
+      // Show the newest `capacity` points, oldest first.
+      const skip = Math.max(0, buffer.length - capacity);
+      const count = buffer.length - skip;
       for (let index = 0; index < count; index++) {
-        const point = coreToThree(positions[index]!);
-        coordinates[index * 3] = point[0];
-        coordinates[index * 3 + 1] = point[1];
-        coordinates[index * 3 + 2] = point[2];
+        const point = ringAt(buffer, skip + index);
+        if (point === undefined) break;
+        writeCoreToThree(coordinates, index * 3, point);
       }
       geometry.setDrawRange(0, count);
       attribute.needsUpdate = true;

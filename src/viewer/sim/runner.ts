@@ -188,58 +188,62 @@ export function createSimulation(
   };
 }
 
-/** Advance exactly one 1 ms core step, ignoring the accumulator and pause. */
-export function stepOnce(
-  state: SimulationState,
+/** Top-level-mutable view used only for an internal, caller-invisible draft. */
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+/**
+ * Advance one 1 ms core step, mutating an internal draft. The draft is always
+ * a shallow copy owned by `stepMany`, so no caller-visible state is mutated.
+ */
+function stepDraft(
+  draft: Mutable<SimulationState>,
   plant: SimulationPlant,
-): SimulationState {
+): void {
   // All control/mixer/physics work lives in the shared core loop. The viewer
   // only owns the mission timeline, stats and telemetry ring buffers.
   const step = simulateStep(
     {
-      multirotor: state.multirotor,
-      controller: state.controller,
-      disturbance: state.disturbance,
-      disturbanceParams: state.disturbanceParams,
-      diagnostics: state.diagnostics,
-      trueConfig: state.trueConfig,
-      ...(state.estimator === null ? {} : { estimator: state.estimator }),
+      multirotor: draft.multirotor,
+      controller: draft.controller,
+      disturbance: draft.disturbance,
+      disturbanceParams: draft.disturbanceParams,
+      diagnostics: draft.diagnostics,
+      trueConfig: draft.trueConfig,
+      ...(draft.estimator === null ? {} : { estimator: draft.estimator }),
     },
     plant,
-    state.setpoint,
+    draft.setpoint,
     SIM_DT,
   );
   const command = step.last;
   const mixed = step.lastMix;
   const trueConfig = step.trueConfig;
   const nextMultirotor = step.state;
-  const nextStepCount = state.stepCount + 1;
+  const nextStepCount = draft.stepCount + 1;
   const nextRuntime =
-    state.mission === null ? null : advanceMission(state.mission);
+    draft.mission === null ? null : advanceMission(draft.mission);
   const nextSetpoint =
-    nextRuntime === null ? state.setpoint : missionSetpoint(nextRuntime);
+    nextRuntime === null ? draft.setpoint : missionSetpoint(nextRuntime);
 
   const positionError = vec3Length(
-    vec3Sub(nextMultirotor.body.position, state.setpoint.position),
+    vec3Sub(nextMultirotor.body.position, draft.setpoint.position),
   );
-  const stats: SimulationStats = {
-    maxTiltRad: Math.max(state.stats.maxTiltRad, tiltAngleRad(nextMultirotor.body.orientation)),
-    maxPositionErrorM: Math.max(state.stats.maxPositionErrorM, positionError),
-    maxSpeedMps: Math.max(state.stats.maxSpeedMps, vec3Length(nextMultirotor.body.velocity)),
+  draft.stats = {
+    maxTiltRad: Math.max(draft.stats.maxTiltRad, tiltAngleRad(nextMultirotor.body.orientation)),
+    maxPositionErrorM: Math.max(draft.stats.maxPositionErrorM, positionError),
+    maxSpeedMps: Math.max(draft.stats.maxSpeedMps, vec3Length(nextMultirotor.body.velocity)),
     plantSaturationSteps:
-      state.stats.plantSaturationSteps +
+      draft.stats.plantSaturationSteps +
       (mixed.motorSpeeds.some((omega, index) =>
         omega > (trueConfig.motors[index]?.maxOmega ?? Infinity) + 1e-9,
       ) ? 1 : 0),
-    saturationSteps: state.stats.saturationSteps + (mixed.saturated ? 1 : 0),
-    contactSteps: state.stats.contactSteps + (step.ground?.contacted ? 1 : 0),
+    saturationSteps: draft.stats.saturationSteps + (mixed.saturated ? 1 : 0),
+    contactSteps: draft.stats.contactSteps + (step.ground?.contacted ? 1 : 0),
   };
 
-  let telemetry = state.telemetry;
-  let trail = state.trail;
   if (nextStepCount % SAMPLE_INTERVAL_STEPS === 0) {
-    telemetry = ringPush(
-      telemetry,
+    draft.telemetry = ringPush(
+      draft.telemetry,
       makeTelemetrySample({
         t: nextStepCount * SIM_DT,
         multirotor: nextMultirotor,
@@ -249,37 +253,50 @@ export function stepOnce(
         rawSensors: step.rawSensors,
         estimatedMeasurement: step.estimatedMeasurement,
         diagnostics: step.estimatorDiagnostics,
-        sensingMode: state.disturbanceParams?.rawSensors?.enabled === true ? "raw" : "off",
+        sensingMode: draft.disturbanceParams?.rawSensors?.enabled === true ? "raw" : "off",
       }),
     );
-    trail = ringPush(trail, nextMultirotor.body.position);
+    draft.trail = ringPush(draft.trail, nextMultirotor.body.position);
   }
 
-  return {
-    ...state,
-    multirotor: nextMultirotor,
-    // `step.controller` (not `command.state`) carries the core's ground-contact
-    // observer reset.
-    controller: step.controller,
-    disturbance: step.disturbance,
-    diagnostics: step.diagnostics,
-    trueConfig,
-    mission: nextRuntime,
-    setpoint: nextSetpoint,
-    stepCount: nextStepCount,
-    simTime: nextStepCount * SIM_DT,
-    last: command,
-    lastMix: mixed,
-    contact: step.contact,
-    stats,
-    rawSensors: step.rawSensors,
-    estimator: step.estimator ?? state.estimator,
-    estimatedMeasurement: step.estimatedMeasurement,
-    estimatorDiagnostics: step.estimatorDiagnostics,
-    telemetry,
-    trail,
-    cappedLastFrame: false,
-  };
+  draft.multirotor = nextMultirotor;
+  // `step.controller` (not `command.state`) carries the core's ground-contact
+  // observer reset.
+  draft.controller = step.controller;
+  draft.disturbance = step.disturbance;
+  draft.diagnostics = step.diagnostics;
+  draft.trueConfig = trueConfig;
+  draft.mission = nextRuntime;
+  draft.setpoint = nextSetpoint;
+  draft.stepCount = nextStepCount;
+  draft.simTime = nextStepCount * SIM_DT;
+  draft.last = command;
+  draft.lastMix = mixed;
+  draft.contact = step.contact;
+  draft.rawSensors = step.rawSensors;
+  draft.estimator = step.estimator ?? draft.estimator;
+  draft.estimatedMeasurement = step.estimatedMeasurement;
+  draft.estimatorDiagnostics = step.estimatorDiagnostics;
+  draft.cappedLastFrame = false;
+}
+
+/** Run `count` fixed steps on one draft and materialise the final state once. */
+function stepMany(
+  state: SimulationState,
+  plant: SimulationPlant,
+  count: number,
+): SimulationState {
+  const draft: Mutable<SimulationState> = { ...state };
+  for (let step = 0; step < count; step++) stepDraft(draft, plant);
+  return draft;
+}
+
+/** Advance exactly one 1 ms core step, ignoring the accumulator and pause. */
+export function stepOnce(
+  state: SimulationState,
+  plant: SimulationPlant,
+): SimulationState {
+  return stepMany(state, plant, 1);
 }
 
 /**
@@ -305,11 +322,9 @@ export function advanceSimulation(
 
   const elapsed = Math.min(realDeltaSeconds, MAX_FRAME_SECONDS);
   let accumulator = state.accumulator + elapsed * state.speed;
-  let next = state;
   let stepsRun = 0;
   // The epsilon absorbs binary error so an exact 1 ms contribution is consumed.
   while (accumulator >= SIM_DT - 1e-12 && stepsRun < maxStepsPerFrame) {
-    next = stepOnce(next, plant);
     accumulator -= SIM_DT;
     stepsRun++;
   }
@@ -328,9 +343,10 @@ export function advanceSimulation(
   }
   if (accumulator < 0) accumulator = 0;
 
+  const advanced = stepsRun === 0 ? state : stepMany(state, plant, stepsRun);
   return {
     state: {
-      ...next,
+      ...advanced,
       accumulator,
       droppedSteps: state.droppedSteps + dropped,
       cappedLastFrame: dropped > 0,

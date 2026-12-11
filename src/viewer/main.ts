@@ -31,7 +31,6 @@ import { positionErrorM } from "./sim/metrics";
 import { DEFAULT_RC_MAPPING, gamepadStatusMessage, mapGamepad } from "./input/gamepad";
 import { manualSetpoint } from "./sim/manual";
 import { MISSIONS } from "./sim/mission";
-import { ringToArray } from "./sim/ringBuffer";
 import {
   advanceSimulation,
   applySavedViewerState,
@@ -370,7 +369,7 @@ viewer.renderer.setAnimationLoop((timeMs: number): void => {
 
   state = advanceSimulation(state, plant, realDt).state;
   updateDrone(drone, state.multirotor, state.paused ? 0 : realDt * state.speed);
-  trail.update(ringToArray(state.trail));
+  trail.update(state.trail);
   marker.update(state.setpoint, timeMs / 1000);
   windArrow.update(state.diagnostics?.wind ?? null, drone.group.position);
   cameraRig.update(drone.group.position, realDt, follow);

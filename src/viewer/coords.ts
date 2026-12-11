@@ -35,6 +35,17 @@ export function coreToThree(v: Vec3): ThreeVec3 {
   return [v[0], v[2], -v[1]];
 }
 
+/** Write `coreToThree(v)` into `target` at `offset`, without allocating. */
+export function writeCoreToThree(
+  target: Float32Array,
+  offset: number,
+  v: Vec3,
+): void {
+  target[offset] = v[0];
+  target[offset + 1] = v[2];
+  target[offset + 2] = -v[1];
+}
+
 export function threeToCore(v: ThreeVec3): Vec3 {
   return [v[0], -v[2], v[1]];
 }

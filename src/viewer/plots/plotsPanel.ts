@@ -86,9 +86,14 @@ export function createPlotsPanel(
   return {
     element,
     update(state: SimulationState): void {
-      const samples = ringToArray(state.telemetry);
       const now = state.simTime;
       const windowSeconds = Number(windowSelect.value);
+      // Everything below only draws the rolling window; trim once instead of
+      // building point objects for the whole 60 s telemetry buffer.
+      const windowStart = Math.max(0, now - windowSeconds);
+      const samples = ringToArray(state.telemetry).filter(
+        (sample) => sample.t >= windowStart - 1e-9,
+      );
 
       const positionSeries: PlotSeries[] = [
         series("x", "x", "#f87171", false, false, pointsOf(samples, (s) => s.position[0])),
@@ -174,7 +179,7 @@ export function createPlotsPanel(
         }),
       );
 
-      const spectrumWindow = samples.filter((sample) => sample.t >= now - windowSeconds);
+      const spectrumWindow = samples;
       const signal = spectrumSelect.value;
       const values = spectrumWindow.map((sample) => {
         if (signal === "error") {
