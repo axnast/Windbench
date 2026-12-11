@@ -27,6 +27,7 @@ import {
   PRESETS,
   type PresetId,
 } from "./presets";
+import { WINDBENCH_MARK_SVG } from "./logo";
 
 import {
   SETPOINT_MAX_ALTITUDE,
@@ -107,7 +108,8 @@ function createControls(
 
   const title = document.createElement("div");
   title.className = "panel-title";
-  title.innerHTML = "Windbench <small>cascaded PID viewer</small>";
+  title.innerHTML =
+    `${WINDBENCH_MARK_SVG}<span>Windbench <small>cascaded PID viewer</small></span>`;
   element.appendChild(title);
 
   const copyLink = makeButton("Copy link", "Copy a URL for this configuration");

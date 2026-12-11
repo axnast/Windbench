@@ -50,6 +50,7 @@ import { createControls, type ControlsView } from "./ui/controls";
 import { installUrlSync, loadUrlState } from "./state/urlSync";
 import { serializeViewerUrlState, type ViewerUrlStateV1 } from "./state/urlState";
 import { createHud } from "./ui/hud";
+import { windbenchLogoDataUri } from "./ui/logo";
 import { SETPOINT_XY_LIMIT } from "./sim/constants";
 import {
   applyParamValue,
@@ -66,6 +67,13 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (app === null) {
   throw new Error("Missing #app root element");
 }
+
+// The favicon is generated from the same vector mark as the header logo.
+const favicon = document.createElement("link");
+favicon.rel = "icon";
+favicon.type = "image/svg+xml";
+favicon.href = windbenchLogoDataUri();
+document.head.append(favicon);
 
 const initialUrl = loadUrlState();
 const config = makeHex({ groundPlane: true });
