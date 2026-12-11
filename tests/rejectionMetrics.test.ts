@@ -78,7 +78,20 @@ describe("protocol §5 rejection metrics", () => {
       sample({ motorSpeeds: [3, 6] }),
     ]);
     expect(metrics.actuatorActivity).toBeCloseTo(3, 12);
-    expect(metrics.jitter).toBeCloseTo(Math.sqrt(1.1875), 12);
+    // Jitter is the std of Δω/dt in rad/s², not of Δω per step.
+    expect(metrics.jitter).toBeCloseTo(1000 * Math.sqrt(1.1875), 9);
+  });
+
+  it("excludes pre-window speed changes from activity and jitter", () => {
+    const metrics = collectRejectionMetrics([
+      sample({ time: 9, motorSpeeds: [0, 0] }),
+      sample({ time: 9.5, motorSpeeds: [1000, 1000] }),
+      sample({ time: 10, motorSpeeds: [1001, 1001] }),
+      sample({ time: 10.001, motorSpeeds: [1002, 1002] }),
+    ]);
+    // Only the two window steps count: (1 + 1) and (1 + 1), mean 2.
+    expect(metrics.actuatorActivity).toBeCloseTo(2, 12);
+    expect(metrics.jitter).toBeCloseTo(0, 12);
   });
 
   it("computes observer error RMS only when the signal exists", () => {

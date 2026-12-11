@@ -267,18 +267,23 @@ export function collectRejectionMetrics(
       sustainedSteps++;
       if (sample.saturated) saturatedSteps++;
     }
-    if (previousSpeeds !== null) {
+    const inWindow =
+      sample.time >= METRICS_START_S && sample.time < METRICS_END_S;
+    if (inWindow && previousSpeeds !== null) {
       for (let motor = 0; motor < sample.motorSpeeds.length; motor++) {
         const delta = sample.motorSpeeds[motor]! - previousSpeeds[motor]!;
+        // §5: actuator activity is |Δω| (rad/s per step); jitter is the
+        // standard deviation of the per-step rate Δω/dt (rad/s²).
         activitySum += Math.abs(delta);
-        jitterSum += delta;
-        jitterSq += delta * delta;
+        const rateDelta = delta / REJECTION_DT;
+        jitterSum += rateDelta;
+        jitterSq += rateDelta * rateDelta;
         jitterCount++;
       }
     }
     previousSpeeds = sample.motorSpeeds;
 
-    if (sample.time >= METRICS_START_S && sample.time < METRICS_END_S) {
+    if (inWindow) {
       const p = sample.position;
       const error = Math.hypot(p[0], p[1], p[2] - HOVER_SETPOINT[2]);
       sumSq += error * error;

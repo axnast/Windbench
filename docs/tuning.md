@@ -594,8 +594,10 @@ These are the **pre-run amendment** weights (sum 1.00), re-weighted toward the
 headline. The step term is
 `0.5·overshoot + 0.3·settling + 0.2·ISE`; the mass term is
 `0.75·RMS + 0.25·contact_seconds`. Other terms use mean true-position RMS over
-[20,120] s; jitter is the standard deviation of the per-step motor-speed
-derivative.
+[20,120] s; the `hoverJitter` term is the standard deviation of the per-step
+motor-speed increment over t >= 20 s (rad/s of speed change per 1 ms step). The
+v1.2 rejection metric is a different, protocol-defined quantity: Δω/dt in rad/s²
+over the [10,120) s window.
 
 Normalization: each subterm is `1 + (value - default_value) / max(default_value,
 floor)`, so a floor-dominated default still scores exactly **1.000**. Floors:
