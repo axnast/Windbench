@@ -20,8 +20,18 @@ export function configDigest(config: MultirotorConfig): string {
   return createHash("sha256").update(JSON.stringify(config)).digest("hex");
 }
 
-export function loadAirframe(path: string): LoadedAirframe {
-  let text: string;
+/**
+ * Default gains output for a tuning run. The default hex keeps the committed
+ * `data/tunedGains.json`; any other airframe gets its own file under `out/` so
+ * a custom run can never overwrite the frozen M6 gains.
+ */
+export function defaultResultPath(airframeName: string | null): string {
+  if (airframeName === null) return "data/tunedGains.json";
+  const safe = airframeName.replace(/[^A-Za-z0-9_-]/g, "_");
+  return `out/autotune_${safe}-gains.json`;
+}
+
+export function loadAirframe(path: string): LoadedAirframe {  let text: string;
   try {
     text = readFileSync(path, "utf8");
   } catch (error) {

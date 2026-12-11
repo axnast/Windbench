@@ -61,8 +61,10 @@ The same CMA-ES, cost suite, dev seeds 1–5 and checkpoint/resume logic are
 reused; only the config and output paths change. A custom airframe gets its own
 `out/autotune_<name>_checkpoint.json` and `out/autotune_<name>_history.csv`, so
 the M6 `out/autotune_checkpoint.json` and `data/tunedGains.json` are never
-overwritten. The checkpoint and the written gains record the config SHA-256;
-resuming with a different config is refused with a clear message. Smoke-only
+overwritten. Without `--out` the gains are written to
+`out/autotune_<name>-gains.json` for a custom airframe (the default hex keeps
+`data/tunedGains.json`). The checkpoint and the written gains record the config
+SHA-256; resuming with a different config is refused with a clear message. Smoke-only
 flags `--max-evals N`, `--steps N` and `--workers N` exist for quick checks and
 are not used for reported results.
 

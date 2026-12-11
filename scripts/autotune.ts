@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 
-import { loadAirframe, configDigest } from "./lib/airframeCli";
+import { loadAirframe, configDigest, defaultResultPath } from "./lib/airframeCli";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import { makeHex } from "../src/core/multirotor/config";
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
   const suffix = airframe === null ? "" : `_${airframeName.replace(/[^A-Za-z0-9_-]/g, "_")}`;
   const CHECKPOINT = `out/autotune${suffix}_checkpoint.json`;
   const HISTORY = `out/autotune${suffix}_history.csv`;
-  const RESULT = OUT_PATH ?? "data/tunedGains.json";
+  const RESULT = OUT_PATH ?? defaultResultPath(airframe === null ? null : airframeName);
   console.log(`airframe ${airframeName}, config sha256=${configSha256}`);
   const base = defaultControllerParams(config);
   const baselineTable = createBaselineTable(
