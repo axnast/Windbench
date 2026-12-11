@@ -35,10 +35,9 @@
 import { validateOnce } from "../validation";
 import {
   validateConfig,
-  type MotorConfig,
   type MultirotorConfig,
 } from "./config";
-import { mixerPlanFor } from "./mixerPlan";
+import { mixerPlanFor, type ThrustLimit } from "./mixerPlan";
 import { clampMotorCommand, motorThrust } from "./motors";
 
 /** Wrench in the body frame: total thrust (N) and torque (N·m), Z-Y-X axes. */
@@ -246,19 +245,12 @@ export function mixerMatrix(config: MultirotorConfig): number[][] {
   return buildMixerMatrix(config);
 }
 
-function thrustLimits(motor: MotorConfig): { readonly min: number; readonly max: number } {
-  return {
-    min: motorThrust(motor.minOmega, motor),
-    max: motorThrust(motor.maxOmega, motor),
-  };
-}
-
 /**
  * Total-thrust interval for which the minimum-norm family is inside every
  * motor's limits at the requested torque. `null` means no T works.
  */
 function feasibleInterval(
-  config: MultirotorConfig,
+  limits: readonly ThrustLimit[],
   mixer: readonly (readonly number[])[],
   torqueX: number,
   torqueY: number,
@@ -272,22 +264,21 @@ function feasibleInterval(
 
   let lo = -Infinity;
   let hi = Infinity;
-  for (const [index, motor] of config.motors.entries()) {
+  for (const [index, limit] of limits.entries()) {
     const q = matrixCell(mixer, index, 0);
     const p =
       matrixCell(mixer, index, 1) * torqueX +
       matrixCell(mixer, index, 2) * torqueY +
       matrixCell(mixer, index, 3) * torqueZ;
-    const limits = thrustLimits(motor);
 
     if (Math.abs(q) <= quantumEps) {
-      const tolerance = FEASIBILITY_EPS * Math.max(1, limits.max);
-      if (p < limits.min - tolerance || p > limits.max + tolerance) {
+      const tolerance = FEASIBILITY_EPS * Math.max(1, limit.max);
+      if (p < limit.min - tolerance || p > limit.max + tolerance) {
         return null;
       }
     } else {
-      const first = (limits.min - p) / q;
-      const second = (limits.max - p) / q;
+      const first = (limit.min - p) / q;
+      const second = (limit.max - p) / q;
       lo = Math.max(lo, Math.min(first, second));
       hi = Math.min(hi, Math.max(first, second));
       if (lo > hi) return null;
@@ -338,24 +329,20 @@ export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult
   const torqueZ = wrench[3];
   const count = config.motors.length;
   const plan = mixerPlanFor(config);
-  const mixer = plan.mixer;
-
-  const limits = config.motors.map(thrustLimits);
-  const thrustMin = limits.reduce((sum, limit) => sum + limit.min, 0);
-  const thrustMax = limits.reduce((sum, limit) => sum + limit.max, 0);
+  const { mixer, limits, thrustMin, thrustMax } = plan;
   const clampedThrust = Math.min(thrustMax, Math.max(thrustMin, requestedThrust));
 
   let alphaZ = 1;
   let alphaXY = 1;
   let usedFallback = false;
-  let interval = feasibleInterval(config, mixer, torqueX, torqueY, torqueZ);
+  let interval = feasibleInterval(limits, mixer, torqueX, torqueY, torqueZ);
 
   const feasibleAtRequestedThrust = (
     x: number,
     y: number,
     z: number,
   ): boolean => {
-    const candidate = feasibleInterval(config, mixer, x, y, z);
+    const candidate = feasibleInterval(limits, mixer, x, y, z);
     return candidate !== null && contains(candidate, clampedThrust);
   };
 
@@ -376,7 +363,7 @@ export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult
       );
     }
     interval = feasibleInterval(
-      config,
+      limits,
       mixer,
       alphaXY * torqueX,
       alphaXY * torqueY,
@@ -391,23 +378,21 @@ export function mixDetailed(config: MultirotorConfig, wrench: Wrench): MixResult
     // minimum-norm family. Fall back to a clamped, always-feasible split.
     usedFallback = true;
     const uniform = clampedThrust / count;
-    thrusts = config.motors.map((_, index) => {
-      const limit = at(limits, index);
-      return Math.min(limit.max, Math.max(limit.min, uniform));
-    });
+    thrusts = limits.map((limit) =>
+      Math.min(limit.max, Math.max(limit.min, uniform)),
+    );
   } else {
     const total = Math.min(interval.hi, Math.max(interval.lo, clampedThrust));
     thrustMoved = total !== clampedThrust;
     const appliedX = alphaXY * torqueX;
     const appliedY = alphaXY * torqueY;
     const appliedZ = alphaZ * torqueZ;
-    thrusts = config.motors.map((_, index) => {
+    thrusts = limits.map((limit, index) => {
       const q = matrixCell(mixer, index, 0);
       const p =
         matrixCell(mixer, index, 1) * appliedX +
         matrixCell(mixer, index, 2) * appliedY +
         matrixCell(mixer, index, 3) * appliedZ;
-      const limit = at(limits, index);
       return Math.min(limit.max, Math.max(limit.min, q * total + p));
     });
   }

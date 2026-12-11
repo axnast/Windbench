@@ -21,3 +21,12 @@ export function validateOnce<T extends object>(
   validate(value);
   validated.add(value);
 }
+
+/**
+ * Record that a value derived from an already-validated object is itself
+ * valid, so the hot path need not re-walk it. The caller owns that proof.
+ */
+export function markValidated<T extends object>(value: T): T {
+  validated.add(value);
+  return value;
+}

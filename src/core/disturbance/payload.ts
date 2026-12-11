@@ -15,6 +15,7 @@
  */
 
 import { validateConfig, type MultirotorConfig } from "../multirotor/config";
+import { markValidated, validateOnce } from "../validation";
 import type { Vec3 } from "../math/vec3";
 import type { PayloadSpec } from "./types";
 
@@ -80,12 +81,26 @@ export function parallelAxisTensor(offset: Vec3): readonly number[] {
   ];
 }
 
+/**
+ * Payload-shifted configs, keyed by the immutable input config and then the
+ * payload object. Payload specs are readonly by contract, so identity is a
+ * sound cache key; a freshly built payload simply misses.
+ */
+const shiftedConfigs = new WeakMap<
+  MultirotorConfig,
+  WeakMap<PayloadSpec, MultirotorConfig>
+>();
+
 /** Return a new config with the point payload included. Inputs are unchanged. */
 export function applyPayload(
   config: MultirotorConfig,
   payload: PayloadSpec,
 ): MultirotorConfig {
   validatePayload(payload);
+  validateOnce(config, validateConfig);
+  const cachedByPayload = shiftedConfigs.get(config);
+  const cached = cachedByPayload?.get(payload);
+  if (cached !== undefined) return cached;
   const originalMass = config.mass;
   const totalMass = originalMass + payload.mass;
   const com = payloadCenterOfMass(config, payload);
@@ -119,6 +134,14 @@ export function applyPayload(
       ],
     })),
   };
-  validateConfig(result);
+  // Adding a point mass and its parallel-axis terms keeps the inertia positive
+  // definite, so the derived config is valid by construction.
+  markValidated(result);
+  let group = cachedByPayload;
+  if (group === undefined) {
+    group = new WeakMap();
+    shiftedConfigs.set(config, group);
+  }
+  group.set(payload, result);
   return result;
 }

@@ -170,7 +170,9 @@ export function derivativesWithModel(
 
   const iOmega = mat3MulVec(model.inertia, state.angularVelocity);
   return {
-    position: state.velocity,
+    // Copy, not the state's own array: a derivative is a value and callers may
+    // keep it while reusing/mutating the state buffer (RK4 scratch states).
+    position: [state.velocity[0], state.velocity[1], state.velocity[2]],
     velocity: vec3Add(vec3Scale(inputs.forceWorld, model.massInverse), model.gravity),
     orientation: quatDerivative(state.orientation, state.angularVelocity),
     angularVelocity: mat3MulVec(

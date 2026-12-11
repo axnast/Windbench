@@ -17,7 +17,7 @@
  */
 
 import { validateConfig, type MultirotorConfig } from "../multirotor/config";
-import { validateOnce } from "../validation";
+import { markValidated, validateOnce } from "../validation";
 import type { BatteryParams, BatteryState, BatteryStepResult } from "./types";
 
 /** Plausible 6S-style placeholder values (not measured hardware data). */
@@ -168,7 +168,11 @@ export function applyBatteryVoltage(
   scale: number,
 ): MultirotorConfig {
   assertFinite("scale", scale);
+  validateOnce(config, validateConfig);
   if (scale === 1) return config;
+  if (scale <= 0) {
+    throw new RangeError("battery voltage scale must be positive");
+  }
   const result: MultirotorConfig = {
     ...config,
     motors: config.motors.map((motor) => ({
@@ -177,6 +181,7 @@ export function applyBatteryVoltage(
       maxOmega: motor.maxOmega * scale,
     })),
   };
-  validateConfig(result);
-  return result;
+  // Scaling every speed limit by the same positive factor preserves every
+  // config invariant, so the hot path need not validate the derived object.
+  return markValidated(result);
 }

@@ -66,7 +66,6 @@ import {
 } from "./ground";
 import {
   clampMotorCommand,
-  motorReactionTorque,
   motorSpeedDerivative,
   motorThrust,
 } from "./motors";
@@ -243,7 +242,8 @@ function computeMotorWrench(
     fz += thrust;
     tx += motor.position[1] * thrust;
     ty -= motor.position[0] * thrust;
-    tz += motorReactionTorque(omega, motor)[2];
+    // Same arithmetic as motorReactionTorque(...)[2], without allocating.
+    tz += -motor.spin * motor.kQ * omega * Math.abs(omega);
   }
 
   return { forceBody: [fx, fy, fz], torqueBody: [tx, ty, tz] };
@@ -254,7 +254,7 @@ export function motorWrench(
   state: MultirotorState,
   config: MultirotorConfig,
 ): BodyWrench {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidState(state, config);
   return computeMotorWrench(state.motorSpeeds, config);
 }
@@ -264,7 +264,7 @@ export function totalThrust(
   state: MultirotorState,
   config: MultirotorConfig,
 ): number {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidState(state, config);
   return computeMotorWrench(state.motorSpeeds, config).forceBody[2];
 }
@@ -275,7 +275,7 @@ export function dragForceBody(
   config: MultirotorConfig,
   environment: Environment = STILL_AIR,
 ): Vec3 {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidBody(body);
   assertValidEnvironment(environment);
   return dragForceBodyFrom(
@@ -292,7 +292,7 @@ export function dragForceWorld(
   config: MultirotorConfig,
   environment: Environment = STILL_AIR,
 ): Vec3 {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidBody(body);
   assertValidEnvironment(environment);
   const qUnit = quatNormalize(body.orientation);
@@ -317,7 +317,7 @@ export function multirotorDerivatives(
   motorCommands: readonly number[],
   environment: Environment = STILL_AIR,
 ): MultirotorDerivative {
-  validateConfig(config);
+  validateOnce(config, validateConfig);
   assertValidState(state, config);
   assertValidCommands(motorCommands, config);
   assertValidEnvironment(environment);
@@ -326,7 +326,7 @@ export function multirotorDerivatives(
     config,
     clampCommands(motorCommands, config),
     environment,
-    rigidBodyModel(rigidBodyParamsOf(config)),
+    rigidModelFor(config),
   );
 }
 
@@ -369,8 +369,7 @@ function addScaled(
   state: MultirotorState,
   derivative: MultirotorDerivative,
   h: number,
-): MultirotorState {
-  const body = state.body;
+): MultirotorState {  const body = state.body;
   const d = derivative.body;
   return {
     body: {
@@ -400,6 +399,85 @@ function addScaled(
       (speed, index) => speed + h * at(derivative.motorSpeeds, index),
     ),
   };
+}
+
+/** Mutable scratch state, reused across the RK4 stages. */
+interface MutableBodyState {
+  position: [number, number, number];
+  velocity: [number, number, number];
+  orientation: [number, number, number, number];
+  angularVelocity: [number, number, number];
+}
+
+interface MutableMultirotorState {
+  body: MutableBodyState;
+  motorSpeeds: number[];
+}
+
+function mutableStateOf(state: MultirotorState): MutableMultirotorState {
+  const body = state.body;
+  return {
+    body: {
+      position: [body.position[0], body.position[1], body.position[2]],
+      velocity: [body.velocity[0], body.velocity[1], body.velocity[2]],
+      orientation: [
+        body.orientation[0],
+        body.orientation[1],
+        body.orientation[2],
+        body.orientation[3],
+      ],
+      angularVelocity: [
+        body.angularVelocity[0],
+        body.angularVelocity[1],
+        body.angularVelocity[2],
+      ],
+    },
+    motorSpeeds: [...state.motorSpeeds],
+  };
+}
+
+/**
+ * target = state + h·derivative, written in place. Exactly the arithmetic of
+ * `addScaled`, but the RK4 stage states reuse one scratch object.
+ */
+function addScaledInto(
+  target: MutableMultirotorState,
+  state: MultirotorState,
+  derivative: MultirotorDerivative,
+  h: number,
+): void {
+  const body = target.body;
+  const source = state.body;
+  const d = derivative.body;
+  body.position[0] = source.position[0] + h * d.position[0];
+  body.position[1] = source.position[1] + h * d.position[1];
+  body.position[2] = source.position[2] + h * d.position[2];
+  body.velocity[0] = source.velocity[0] + h * d.velocity[0];
+  body.velocity[1] = source.velocity[1] + h * d.velocity[1];
+  body.velocity[2] = source.velocity[2] + h * d.velocity[2];
+  body.orientation[0] = source.orientation[0] + h * d.orientation[0];
+  body.orientation[1] = source.orientation[1] + h * d.orientation[1];
+  body.orientation[2] = source.orientation[2] + h * d.orientation[2];
+  body.orientation[3] = source.orientation[3] + h * d.orientation[3];
+  body.angularVelocity[0] = source.angularVelocity[0] + h * d.angularVelocity[0];
+  body.angularVelocity[1] = source.angularVelocity[1] + h * d.angularVelocity[1];
+  body.angularVelocity[2] = source.angularVelocity[2] + h * d.angularVelocity[2];
+  for (let index = 0; index < target.motorSpeeds.length; index++) {
+    target.motorSpeeds[index] =
+      at(state.motorSpeeds, index) + h * at(derivative.motorSpeeds, index);
+  }
+}
+
+/** Rigid-body constants depend only on the airframe; cache by identity. */
+const rigidModels = new WeakMap<MultirotorConfig, RigidBodyModel>();
+
+function rigidModelFor(config: MultirotorConfig): RigidBodyModel {
+  let model = rigidModels.get(config);
+  if (model === undefined) {
+    model = rigidBodyModel(rigidBodyParamsOf(config));
+    rigidModels.set(config, model);
+  }
+  return model;
 }
 
 function weighted4(a: number, b: number, c: number, d: number): number {
@@ -487,11 +565,15 @@ export function stepMultirotorDetailed(
   validateOnce(ground, validateGroundParams);
 
   const commands = clampCommands(motorCommands, config);
-  const model = rigidBodyModel(rigidBodyParamsOf(config));
+  const model = rigidModelFor(config);
+  const scratch = mutableStateOf(state);
   const k1 = evaluate(state, config, commands, environment, model);
-  const k2 = evaluate(addScaled(state, k1, dt / 2), config, commands, environment, model);
-  const k3 = evaluate(addScaled(state, k2, dt / 2), config, commands, environment, model);
-  const k4 = evaluate(addScaled(state, k3, dt), config, commands, environment, model);
+  addScaledInto(scratch, state, k1, dt / 2);
+  const k2 = evaluate(scratch, config, commands, environment, model);
+  addScaledInto(scratch, state, k2, dt / 2);
+  const k3 = evaluate(scratch, config, commands, environment, model);
+  addScaledInto(scratch, state, k3, dt);
+  const k4 = evaluate(scratch, config, commands, environment, model);
 
   const next = addScaled(state, weightedDerivative(k1, k2, k3, k4), dt);
   const body: RigidBodyState = {

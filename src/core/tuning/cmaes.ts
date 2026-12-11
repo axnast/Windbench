@@ -73,6 +73,8 @@ export interface AskResult {
   readonly displacements: readonly (readonly number[])[];
   readonly previousMean: readonly number[];
   readonly rng: RngState;
+  /** C^(-1/2) at the sampled covariance, reused by `tell`. */
+  readonly inverseSqrt: readonly (readonly number[])[];
 }
 
 function zeros(n: number): number[] {
@@ -275,7 +277,7 @@ function clip(value: number, lower: number, upper: number): number {
 export function ask(state: CmaesState): AskResult {
   const { options } = state;
   const n = options.dimension;
-  const { sqrt } = covarianceRoots(state.covariance);
+  const { sqrt, inverseSqrt } = covarianceRoots(state.covariance);
   const candidates: number[][] = [];
   const displacements: number[][] = [];
   let rng = state.rng;
@@ -312,6 +314,7 @@ export function ask(state: CmaesState): AskResult {
     displacements,
     previousMean: [...state.mean],
     rng,
+    inverseSqrt,
   };
 }
 
@@ -350,9 +353,8 @@ export function tell(
   }
   const mean = state.mean.map((value, index) => value + state.sigma * step[index]!);
 
-  const { inverseSqrt } = covarianceRoots(state.covariance);
-  const whitened = matVec(inverseSqrt, step);
   const { cc, cs, c1, cmu, damps, chiN, weights, mueff } = options;
+  const whitened = matVec(pending.inverseSqrt, step);
   const pathSigma = state.pathSigma.map((value, index) =>
     (1 - cs) * value + Math.sqrt(cs * (2 - cs) * mueff) * whitened[index]!,
   );
