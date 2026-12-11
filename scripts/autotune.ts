@@ -15,10 +15,11 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { Worker } from "node:worker_threads";
 
 import { loadAirframe, configDigest, defaultResultPath, safeAirframeName } from "./lib/airframeCli";
-import { assertRunMode, type RunMode } from "./lib/runMode";
+import { assertCostHorizon, assertRunMode, type RunMode } from "./lib/runMode";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import { assertHoverable, makeHex } from "../src/core/multirotor/config";import {
@@ -196,6 +197,7 @@ async function main(): Promise<void> {
   const CHECKPOINT = `out/autotune${suffix}_checkpoint.json`;
   const HISTORY = `out/autotune${suffix}_history.csv`;
   const RESULT = OUT_PATH ?? defaultResultPath(airframe === null ? null : airframeName);
+  mkdirSync(dirname(RESULT), { recursive: true });
   console.log(`airframe ${airframeName}, config sha256=${configSha256}`);
   // Fail before the expensive baseline precompute: a plain start must not
   // silently reset an existing run, and a resume must have something to read.
@@ -234,8 +236,10 @@ async function main(): Promise<void> {
       incumbentCost?: number;
       configSha256?: string;
       airframe?: string;
+      steps?: number;
       candidates?: { vector: readonly number[]; cost: number }[];
     };
+    assertCostHorizon(saved.steps, STEPS);
     if (saved.configSha256 !== undefined && saved.configSha256 !== configSha256) {
       throw new Error(
         `${CHECKPOINT} belongs to ${saved.airframe ?? "another airframe"} ` +
@@ -327,6 +331,7 @@ async function main(): Promise<void> {
         candidates,
         airframe: airframeName,
         configSha256,
+        steps: STEPS,
       }),
     );
     console.log(

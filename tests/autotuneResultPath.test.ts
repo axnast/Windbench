@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { defaultResultPath, safeAirframeName } from "../scripts/lib/airframeCli";
-import { assertRunMode } from "../scripts/lib/runMode";
+import { assertCostHorizon, assertRunMode } from "../scripts/lib/runMode";
 
 describe("autotune result path", () => {
   it("keeps the committed hex gains for the default airframe", () => {
@@ -37,5 +37,11 @@ describe("autotune run mode", () => {
     expect(() => assertRunMode("resume", "out/cp.json", false, false))
       .toThrow(/does not exist/);
     expect(() => assertRunMode("resume", "out/cp.json", true, false)).not.toThrow();
+  });
+
+  it("refuses to resume with a different cost horizon", () => {
+    expect(() => assertCostHorizon(undefined, 120_000)).not.toThrow();
+    expect(() => assertCostHorizon(120_000, 120_000)).not.toThrow();
+    expect(() => assertCostHorizon(2_000, 120_000)).toThrow(/--steps 2000/);
   });
 });

@@ -21,3 +21,15 @@ export function assertRunMode(
     throw new Error(`${checkpointPath} does not exist; nothing to ${mode}`);
   }
 }
+
+/** A resumed run must use the same cost horizon it was checkpointed with. */
+export function assertCostHorizon(
+  savedSteps: number | undefined,
+  steps: number,
+): void {
+  if (savedSteps !== undefined && savedSteps !== steps) {
+    throw new Error(
+      `checkpoint was produced with --steps ${savedSteps}; refusing to continue with --steps ${steps}`,
+    );
+  }
+}
