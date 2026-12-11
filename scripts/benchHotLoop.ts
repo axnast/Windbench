@@ -21,6 +21,7 @@ import { createDisturbanceState } from "../src/core/disturbance/step";
 import type { DisturbanceParams } from "../src/core/disturbance/types";
 import { makeHex, type MultirotorConfig } from "../src/core/multirotor/config";
 import type { MultirotorState } from "../src/core/multirotor/dynamics";
+import { DEFAULT_RAW_SENSOR_PARAMS } from "../src/core/sensing/types";
 import { simulateStep, type CoreState } from "../src/core/simulation/loop";
 
 const DT = 0.001;
@@ -118,11 +119,14 @@ function main(): void {
   const options = parseOptions(process.argv.slice(2));
   const params = options.disturbed
     ? disturbanceParamsFor("moderate", 7, {
-        sensors: true,
+        sensors: !options.raw,
         battery: true,
         pack: REALISTIC_PACK,
         stateOfCharge: 1,
         payload: { atTime: 10, payload: { mass: 0.15, position: [0, 0, 0] } },
+        ...(options.raw
+          ? { rawSensors: { ...DEFAULT_RAW_SENSOR_PARAMS, enabled: true } }
+          : {}),
       })
     : null;
 
