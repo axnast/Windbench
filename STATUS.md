@@ -4,14 +4,15 @@
 
 | Item | State |
 |---|---|
-| Latest release | **v1.2.0**, annotated tag at `616b8f4`, pushed to `origin` on 2026-12-01. Previous release: v1.1.0, tag `ed24b72`. |
+| Latest release | **v1.2.1**, annotated tag at `cf7de7d`, published 2026-12-11. Previous release: v1.2.0, tag `616b8f4`. |
 | v1.2 scope | Dryden turbulence + translational disturbance observer (TDOB), both opt-in and default off |
+| v1.2.1 scope | Post-v1.2.0 review fixes (correctness, metrics, viewer, tooling, docs, performance); no protocol rule or frozen artifact changed |
 | v1.2 outcome | TDOB evaluated on dev seeds 1–5 and **not adopted**; see [docs/v1.2-results.md](docs/v1.2-results.md) |
 | v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
-| Fast suite | 63 files, 491 passed / 1 skipped; **41.59 s** idle wall (< 45 s budget). The 81.5 s under 11 concurrent processes was invalid. |
-| Slow suite | 6 files, 17 passed; **91.31 s** idle wall (< 130 s budget) |
+| Fast suite | 64 files, 526 passed / 1 skipped. The last recorded idle wall time was 41.59 s at 491 tests (v1.2 M4); re-measure before claiming the 45 s budget. |
+| Slow suite | 6 files, 17 passed; last recorded 91.31 s idle (v1.2 M4) |
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |

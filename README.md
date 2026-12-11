@@ -7,12 +7,13 @@ Windbench: a deterministic test bench for multirotor flight control in wind: sim
 *Why the name:* it is a bench for testing flight controllers against wind.
 Formerly **multirotor-sim**.
 
-> **Status:** v1.2 = Dryden turbulence + translational disturbance observer
+> **Status:** v1.2.1 = Dryden turbulence + translational disturbance observer
 > (TDOB), both opt-in and default off. TDOB was evaluated on dev seeds 1–5,
 > **failed its pre-registered M4 gate and was not adopted**; M5 (INDI) is
-> skipped. No held-out seed was used. See [docs/v1.2-results.md](docs/v1.2-results.md),
-> [ROADMAP.md](ROADMAP.md), [STATUS.md](STATUS.md) and
-> [WORKING_RULES.md](WORKING_RULES.md).
+> skipped. No held-out seed was used. v1.2.1 is a patch over the v1.2.0 evidence
+> (see [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md),
+> [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
+> [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
 
 > **v1.1:** opt-in raw sensors with complementary/ES-EKF estimation, a faster
 > hash-identical core loop, shareable URLs, a 50 Hz spectrum panel and Gamepad

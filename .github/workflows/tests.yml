@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run validate:calibration
       - run: npm test
       - name: Build viewer (one Node version)
         if: ${{ matrix.node-version == 22 }}
@@ -41,3 +42,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:slow
+      # Cheap end-to-end smoke of the benchmark CLI and its worker pool.
+      - run: npm run benchmark -- --dev --steps 1000

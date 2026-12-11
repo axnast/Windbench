@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Windbench: a deterministic test bench for multirotor flight control in wind: simulate, disturb, tune, verify.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axnast/Windbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/axnast/Windbench/issues"
+  },
+  "homepage": "https://axnast.github.io/windbench/",
   "engines": {
     "node": ">=20.19"
   },

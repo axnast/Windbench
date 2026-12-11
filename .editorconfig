@@ -10,3 +10,7 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Committed evidence under docs/results may be UTF-16 (see REPRODUCE.md).
+[docs/results/**]
+charset = unset
