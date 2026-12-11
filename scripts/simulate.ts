@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { defaultControllerParams } from "../src/core/control/controller";
 import { runMission } from "../src/core/simulation/stepMission";
 import { loadAirframe, safeAirframeName } from "./lib/airframeCli";
+import { assertHoverable } from "../src/core/multirotor/config";
 
 function configArgument(argv: readonly string[]): string {
   const index = argv.indexOf("--config");
@@ -23,6 +24,7 @@ function configArgument(argv: readonly string[]): string {
 
 const path = configArgument(process.argv.slice(2));
 const { spec, config, configSha256 } = loadAirframe(path);
+assertHoverable(config);
 const params = defaultControllerParams(config);
 const result = runMission(config, params);
 

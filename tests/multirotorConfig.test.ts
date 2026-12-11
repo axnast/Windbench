@@ -16,9 +16,9 @@ import {
   HEX_START_ANGLE,
   OCTO_START_ANGLE,
   QUAD_START_ANGLE,
+  assertHoverable,
   hoverMotorSpeeds,
-  makeHex,
-  makeOcto,
+  makeHex,  makeOcto,
   makeQuad,
   maxThrust,
   minThrust,
@@ -218,6 +218,13 @@ describe("multirotor config presets", () => {
     // Quad has four rotors ⇒ 40 N, octo eight ⇒ 80 N.
     expectNumberClose(maxThrust(makeQuad()), 40);
     expectNumberClose(maxThrust(makeOcto()), 80);
+  });
+
+  test("assertHoverable rejects an under-powered airframe with a clear error", () => {
+    expect(() => assertHoverable(makeHex())).not.toThrow();
+    expect(() => assertHoverable(makeHex({ mass: 20 }))).toThrow(
+      /airframe cannot hover/,
+    );
   });
 
   test("hover speeds account for per-motor thrust coefficients", () => {

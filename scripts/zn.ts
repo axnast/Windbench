@@ -163,7 +163,7 @@ function identify(useReactionRate: boolean): Variant {
     curve = { slope: measured.slope, deadTime: measured.deadTime };
     const gains = znReactionPid(curve.slope, curve.deadTime);
     rate = { ...base.rate, gains };
-    rateLine = `reaction curve: R=${curve.slope.toFixed(4)} s^-2 per s^-2, ` +
+    rateLine = `reaction curve: R=${curve.slope.toFixed(4)} s, ` +
       `L=${curve.deadTime.toFixed(4)} s; Kp=${gains.kp.toFixed(4)}, ` +
       `Ti=${(2 * curve.deadTime).toFixed(4)} s, Td=${(0.5 * curve.deadTime).toFixed(4)} s`;
   } else {

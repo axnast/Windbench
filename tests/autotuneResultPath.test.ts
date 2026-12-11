@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { defaultResultPath, safeAirframeName } from "../scripts/lib/airframeCli";
+import { assertRunMode } from "../scripts/lib/runMode";
 
 describe("autotune result path", () => {
   it("keeps the committed hex gains for the default airframe", () => {
@@ -21,5 +22,20 @@ describe("autotune result path", () => {
     expect(hostile.endsWith("-gains.json")).toBe(true);
     // The sanitised name cannot escape out/.
     expect(hostile.split("/")).toHaveLength(2);
+  });
+});
+
+describe("autotune run mode", () => {
+  it("refuses to reset an existing checkpoint without --force", () => {
+    expect(() => assertRunMode("start", "out/cp.json", true, false))
+      .toThrow(/already exists/);
+    expect(() => assertRunMode("start", "out/cp.json", true, true)).not.toThrow();
+    expect(() => assertRunMode("start", "out/cp.json", false, false)).not.toThrow();
+  });
+
+  it("refuses to resume without a checkpoint", () => {
+    expect(() => assertRunMode("resume", "out/cp.json", false, false))
+      .toThrow(/does not exist/);
+    expect(() => assertRunMode("resume", "out/cp.json", true, false)).not.toThrow();
   });
 });

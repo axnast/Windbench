@@ -252,6 +252,23 @@ export function thrustToWeight(config: MultirotorConfig): number {
   return maxThrust(config) / weight;
 }
 
+/**
+ * Throws when the airframe's maximum thrust cannot exceed its weight, i.e.
+ * when no controller could hover it. Used by the CLI entry points so an
+ * impossible airframe reports the real problem instead of a downstream
+ * controller-parameter error.
+ */
+export function assertHoverable(config: MultirotorConfig): void {
+  validateConfig(config);
+  const weight = weightOf(config);
+  const available = maxThrust(config);
+  if (!(available > weight)) {
+    throw new RangeError(
+      `airframe cannot hover: max thrust ${available} N is not above weight ${weight} N`,
+    );
+  }
+}
+
 interface ResolvedOptions {
   readonly mass: number;
   readonly armLength: number;

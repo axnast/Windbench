@@ -18,10 +18,10 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } fr
 import { Worker } from "node:worker_threads";
 
 import { loadAirframe, configDigest, defaultResultPath, safeAirframeName } from "./lib/airframeCli";
+import { assertRunMode, type RunMode } from "./lib/runMode";
 
 import { defaultControllerParams } from "../src/core/control/controller";
-import { makeHex } from "../src/core/multirotor/config";
-import {
+import { assertHoverable, makeHex } from "../src/core/multirotor/config";import {
   createBaselineTable,
   createCostSuite,
   DEV_SEEDS,
@@ -50,6 +50,7 @@ const MODE = process.argv.includes("--resume")
   : process.argv.includes("--extend")
     ? "extend"
     : "start";
+const FORCE = process.argv.includes("--force");
 function argument(name: string): number | null {
   const index = process.argv.indexOf(name);
   if (index < 0) return null;
@@ -109,9 +110,14 @@ function makePool(
     worker: Worker;
     busy: boolean;
     resolve: ((value: Evaluation) => void) | null;
+    reject: ((error: Error) => void) | null;
   }
   const slots: Slot[] = [];
-  const queue: { job: { id: number; vector: readonly number[]; seeds: readonly number[] }; resolve: (value: Evaluation) => void }[] = [];
+  const queue: {
+    job: { id: number; vector: readonly number[]; seeds: readonly number[] };
+    resolve: (value: Evaluation) => void;
+    reject: (error: Error) => void;
+  }[] = [];
   for (let index = 0; index < WORKERS; index++) {
     const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
       workerData: {
@@ -121,12 +127,27 @@ function makePool(
         workerModule: new URL("./lib/costWorker.ts", import.meta.url).href,
       },
     });
-    const slot: Slot = { worker, busy: false, resolve: null };
+    const slot: Slot = { worker, busy: false, resolve: null, reject: null };
+    /** Fail the in-flight job (if any) instead of leaving it pending forever. */
+    const fail = (error: Error): void => {
+      if (slot.resolve === null) return;
+      const reject = slot.reject!;
+      slot.resolve = null;
+      slot.reject = null;
+      slot.busy = false;
+      reject(error);
+      pump();
+    };
     worker.on("message", (result: Evaluation) => {
       slot.busy = false;
       slot.resolve?.(result);
       slot.resolve = null;
+      slot.reject = null;
       pump();
+    });
+    worker.on("error", (error: Error) => fail(error));
+    worker.on("exit", (code) => {
+      fail(new Error(`tuning worker exited with code ${code}`));
     });
     slots.push(slot);
   }
@@ -137,11 +158,16 @@ function makePool(
       const task = queue.shift()!;
       slot.busy = true;
       slot.resolve = task.resolve;
+      slot.reject = task.reject;
       slot.worker.postMessage(task.job);
     }
   }
   return {
-    run: (job) => new Promise<Evaluation>((resolve) => { queue.push({ job, resolve }); pump(); }),
+    run: (job) =>
+      new Promise<Evaluation>((resolve, reject) => {
+        queue.push({ job, resolve, reject });
+        pump();
+      }),
     close: () => { for (const slot of slots) void slot.worker.terminate(); },
   };
 }
@@ -163,6 +189,7 @@ async function main(): Promise<void> {
   mkdirSync("data", { recursive: true });
   const airframe = CONFIG_PATH === null ? null : loadAirframe(CONFIG_PATH);
   const config = airframe?.config ?? makeHex({ groundPlane: true });
+  assertHoverable(config);
   const airframeName = airframe?.spec.name ?? "default-hex";
   const configSha256 = airframe?.configSha256 ?? configDigest(config);
   const suffix = airframe === null ? "" : `_${safeAirframeName(airframeName)}`;
@@ -170,6 +197,9 @@ async function main(): Promise<void> {
   const HISTORY = `out/autotune${suffix}_history.csv`;
   const RESULT = OUT_PATH ?? defaultResultPath(airframe === null ? null : airframeName);
   console.log(`airframe ${airframeName}, config sha256=${configSha256}`);
+  // Fail before the expensive baseline precompute: a plain start must not
+  // silently reset an existing run, and a resume must have something to read.
+  assertRunMode(MODE as RunMode, CHECKPOINT, existsSync(CHECKPOINT), FORCE);
   const base = defaultControllerParams(config);
   const baselineTable = createBaselineTable(
     [...ROTATIONS, DEV_SEEDS as readonly number[]],
@@ -353,4 +383,7 @@ function awaitPool(
   return Promise.all(jobs.map((job) => pool.run(job)));
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

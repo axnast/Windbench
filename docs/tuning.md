@@ -775,7 +775,9 @@ weights, evaluation count), `out/benchmark.csv`, `out/benchmark-dev.csv`,
 
 To stop safely press **Ctrl+C**: the checkpoint written after the last completed
 generation is valid; a partially completed generation is simply replayed on
-resume. Laptop advice: plug in power, set **High performance**, disable sleep,
+resume. A plain `npm run tune` refuses to start when a checkpoint already exists
+(pass `--force` to discard it), and `tune:resume`/`tune:extend` refuse to run
+without one. Laptop advice: plug in power, set **High performance**, disable sleep,
 close other heavy apps. The tuner takes ~2.5 h across three ~1 h sessions; the
 benchmark takes ~20 min.
 
