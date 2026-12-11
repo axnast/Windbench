@@ -18,7 +18,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { Worker } from "node:worker_threads";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import type { ControllerParams } from "../src/core/control/types";
@@ -48,6 +47,7 @@ import {
   mean,
   pairedCI,
 } from "../src/core/tuning/stats";
+import { runWorkerPool } from "./lib/workerPool";
 
 const HELD_OUT = Array.from({ length: 20 }, (_, index) => 1001 + index);
 const WORKERS = 8;
@@ -128,43 +128,6 @@ interface Job {
   readonly seed: number;
 }
 
-function runJobs(jobs: readonly Job[]): Promise<void> {
-  const queue = [...jobs];
-  let active = 0;
-  let done = 0;
-  return new Promise<void>((resolve, reject) => {
-    const dispatch = () => {
-      while (active < WORKERS && queue.length > 0) {
-        const job = queue.shift()!;
-        active++;
-        const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
-          workerData: {
-            workerModule: new URL("./lib/benchmarkWorker.ts", import.meta.url).href,
-          },
-        });
-        worker.on("message", (message: { id: number; metrics: RolloutMetrics }) => {
-          const found = jobs.find((candidate) => candidate.id === message.id)!;
-          results[found.variant]!.set(keyOf(found.variant, found.key, found.seed), message.metrics);
-          void worker.terminate();
-          active--;
-          done++;
-          if (done === jobs.length) resolve();
-          else dispatch();
-        });
-        worker.on("error", reject);
-        worker.postMessage({
-          id: job.id,
-          params: VARIANTS[job.variant]!.params,
-          key: job.key,
-          seed: job.seed,
-          steps: cli.steps,
-        });
-      }
-    };
-    dispatch();
-  });
-}
-
 async function main(): Promise<void> {
   mkdirSync("out", { recursive: true });
   const guard = checkHeldOutGuard({
@@ -195,7 +158,23 @@ async function main(): Promise<void> {
     }
   }
   console.log(`evaluating ${jobs.length} rollouts ...`);
-  await runJobs(jobs);
+  const jobsById = new Map(jobs.map((job) => [job.id, job]));
+  await runWorkerPool({
+    workers: WORKERS,
+    workerModule: new URL("./lib/benchmarkWorker.ts", import.meta.url).href,
+    jobs: jobs.map((job) => ({
+      id: job.id,
+      params: VARIANTS[job.variant]!.params,
+      key: job.key,
+      seed: job.seed,
+      steps: cli.steps,
+    })),
+    onMessage: (message) => {
+      const result = message as { id: number; metrics: RolloutMetrics };
+      const job = jobsById.get(result.id)!;
+      results[job.variant]!.set(keyOf(job.variant, job.key, job.seed), result.metrics);
+    },
+  });
 
   const tunedIndex = VARIANTS.length - 1;
   // A baseline that hard-fails has no valid RMS: it is printed as such and
@@ -360,7 +339,8 @@ async function main(): Promise<void> {
     const value = mean(robustnessSeeds.map((seed) =>
       rollout(config, tunedParams, seed, "step", cli.steps, mismatch.override).rms,
     ));
-    console.log(`| ${mismatch.label} | ${(value / nominal).toFixed(3)}x |`);
+    const ratio = nominal > 0 ? value / nominal : Number.NaN;
+    console.log(`| ${mismatch.label} | ${Number.isFinite(ratio) ? `${ratio.toFixed(3)}x` : "-"} |`);
   }
 
   if (!cli.dev) {

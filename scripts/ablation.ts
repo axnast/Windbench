@@ -8,7 +8,6 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { Worker } from "node:worker_threads";
 
 import { defaultControllerParams } from "../src/core/control/controller";
 import type { ControllerParams } from "../src/core/control/types";
@@ -22,6 +21,7 @@ import {
 } from "../src/core/tuning/cost";
 import { withGains } from "../src/core/tuning/params";
 import { geometricMeanRatio } from "../src/core/tuning/stats";
+import { runWorkerPool } from "./lib/workerPool";
 
 const WORKERS = 8;
 const RESAMPLES = 10_000;
@@ -126,32 +126,16 @@ const total = jobs.length;
 let done = 0;
 console.log(`running ${total} dev-seed ablation rollouts on ${WORKERS} workers ...`);
 
-await new Promise<void>((resolve, reject) => {
-  const queue = [...jobs];
-  let active = 0;
-  const dispatch = (): void => {
-    while (active < WORKERS && queue.length > 0) {
-      const job = queue.shift()!;
-      active++;
-      const worker = new Worker(new URL("./lib/tsxWorkerBootstrap.mjs", import.meta.url), {
-        workerData: {
-          ...job,
-          workerModule: new URL("./lib/exploreWorker.ts", import.meta.url).href,
-        },
-      });
-      worker.on("message", (message: { id: number; metrics: RolloutMetrics }) => {
-        results.set(message.id, message.metrics);
-        done++;
-        if (done % 40 === 0 || done === total) console.log(`  ${done}/${total}`);
-        void worker.terminate();
-        active--;
-        if (done === total) resolve();
-        else dispatch();
-      });
-      worker.on("error", reject);
-    }
-  };
-  dispatch();
+await runWorkerPool({
+  workers: WORKERS,
+  workerModule: new URL("./lib/exploreWorker.ts", import.meta.url).href,
+  jobs,
+  onMessage: (message) => {
+    const result = message as { id: number; metrics: RolloutMetrics };
+    results.set(result.id, result.metrics);
+    done++;
+    if (done % 40 === 0 || done === total) console.log(`  ${done}/${total}`);
+  },
 });
 
 function rowsFor(group: string, label: string, key: CostKey): RolloutMetrics[] {
