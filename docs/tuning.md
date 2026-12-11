@@ -126,7 +126,9 @@ vectors beyond the incumbent were not persisted in the checkpoint or the JSON,
 so the pre-registered "top-5 full-length dev-seed 1–5 re-score" could not be
 performed after the run. The reported winner is the final in-run incumbent (the
 best candidate seen in the run), not the winner of a top-5 re-score. Only the
-winner vector is stored.
+winner vector is stored. The committed `data/tunedGains.json` records this as
+`selection: in-run incumbent`; the current script writes the top-5 label for a
+new run.
 
 **(c) The extension rule was applied to single-seed values.** The recorded
 generation-60 and generation-75 re-scores were computed with the same
@@ -694,10 +696,10 @@ Diagnosis of the reaction-curve PID/PI failures: the quantity that saturates is
 **torque demand against yaw authority**, not a rate command "beyond the limits".
 `attitudeRateCommand` clamps its own output to the fixed tilt/yaw rate limits;
 the ZN attitude P gain (tilt=yaw ≈ 44.95, from Ku ≈ 99.89) then makes the rate
-PID demand ≈0.94 N·m of torque while the whole hexacopter's yaw authority is
-≈0.90 N·m (yaw acceleration limit 1.884 rad/s², Izz ≈ 0.0938 kg·m²). Pitch and
-yaw rate axes saturate repeatedly; with default attitude gains the mixer never
-saturates. It is **not derivative-noise amplification**: removing kd (PI) does
+PID demand ≈0.94 N·m of torque while the hexacopter's yaw authority at hover is
+≈0.221 N·m (the 1.8835 rad/s² acceleration limit on Izz ≈ 0.0938 kg·m²; see the
+yaw-authority reconciliation above). Pitch and yaw rate axes saturate
+repeatedly; with default attitude gains the mixer never saturates. It is **not derivative-noise amplification**: removing kd (PI) does
 not help, and the PID variant still saturates with sensor noise off.
 
 Reconciliation of the 20% hard-failure criterion: the failing variants saturate

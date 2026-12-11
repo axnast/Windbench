@@ -102,7 +102,7 @@ sign conventions are documented in [docs/multirotor.md](docs/multirotor.md).
 flight states under the cascaded controller; see [docs/control.md](docs/control.md).
 `npm run demo:disturbance` writes the five-seed baseline table below (seven
 rows × three controller variants × two windows); see
-[docs/disturbances.md](docs/disturbances.md). It takes about 13 minutes.
+[docs/disturbances.md](docs/disturbances.md). It takes about 7 minutes.
 
 CI runs `npm ci`, `npm run typecheck`, and the fast `npm test` on Node 20, 22,
 and 24, plus `npm run build` on Node 22. `npm run test:slow` runs in a separate

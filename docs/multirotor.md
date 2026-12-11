@@ -119,8 +119,8 @@ Applied in this exact order:
    (`[0, 60] N` for the default hex) **before** solving torque.
 2. At the requested torque, intersect all per-motor feasible intervals for
    total thrust. If a feasible `T` exists, use the value **nearest** the
-   clamped request (`mixer.ts:395–397`); `T` can therefore move slightly to
-   preserve the requested torque.
+   clamped request (`mixDetailed` in `mixer.ts`); `T` can therefore move
+   slightly to preserve the requested torque.
 3. If no `T` works, hold the clamped thrust and scale **yaw** by the largest
    feasible `α_z ∈ [0,1]`; roll and pitch stay intact.
 4. If roll/pitch are still infeasible, scale them together by `α_xy`.

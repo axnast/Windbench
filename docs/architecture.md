@@ -1,12 +1,14 @@
 # Architecture
 
-## Roadmap boundary (as of v1.1.0)
+## Roadmap boundary (as of v1.2.0)
 
-v1.2 is scoped to **Dryden turbulence + disturbance observer / INDI**, both
-opt-in and off by default, under a fresh pre-registered protocol with held-out
-seeds 2001–2020. Aerodynamic effects — flapping, inflow/vortex-ring and ground
-effect — are deferred until real calibration data exists, or must be shipped as
-clearly labelled placeholder-only opt-in layers. **v1.2 has not been started.**
+v1.2 shipped as **Dryden turbulence plus an evaluated translational
+disturbance observer (TDOB)**, both opt-in and off by default. The
+pre-registered M4 gate failed on dev seeds, so TDOB was not adopted and
+rotational INDI (M5) was skipped; held-out seeds 2001–2020 remain unused. See
+[v1.2-results.md](v1.2-results.md). Aerodynamic effects — flapping,
+inflow/vortex-ring and ground effect — are deferred until real calibration data
+exists, or must be shipped as clearly labelled placeholder-only opt-in layers.
 
 This map describes the code that exists today. The pre-registered M6 protocol,
 results and limitations remain in [tuning.md](tuning.md); reproduction commands
@@ -64,8 +66,10 @@ same measurement object as before.
 - Disturbances are off by default. With all models disabled, the runner follows
   the pre-M5 code path exactly (frozen digest below).
 - Measurement latency is opt-in; at zero no history is allocated and no digest
-  changes. Held-out seeds are never consulted by tuning, robustness or
-  ablation code.
+  changes. Tuning, robustness and ablation use dev seeds 1–5 only. The held-out
+  benchmark's post-hoc robustness block reuses held-out seeds 1001–1005 after
+  the headline (documented in [tuning.md](tuning.md)); it never feeds
+  selection.
 
 ## Invariants and the tests that pin them
 
@@ -82,9 +86,10 @@ same measurement object as before.
 
 ## Testing strategy
 
-`npm test` is the fast Vitest suite (40 files, 327 passing, 1 skipped at this
-writing) and is required before every commit alongside `npm run typecheck` and
-`npm run build`. `npm run test:slow` runs only in CI with a 25-minute timeout.
+`npm test` is the fast Vitest suite (see [STATUS.md](../STATUS.md) for the
+current file/test counts) and is required before every commit alongside
+`npm run typecheck` and `npm run build`. `npm run test:slow` runs only in CI
+with a 25-minute timeout.
 Physics/integrator tests use exact state equality; control and disturbance
 tests use tolerances justified in the test file; benchmark statistics tests
 use paired bootstrap CIs with fixed resample seeds. No tolerance is loosened

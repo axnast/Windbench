@@ -1,8 +1,8 @@
 # Windbench v1.1.0 — release notes (draft)
 
-> Draft for the maintainer to publish. Tag `v1.1.0` was created locally and has
-> not been pushed. These notes are written after the tag; they are not part of
-> the tagged tree.
+> Draft for the maintainer to publish. The annotated tag `v1.1.0` exists on
+> `origin` and points at `ed24b72`. These notes were written after the tag; they
+> are not part of the tagged tree.
 
 ## Theme
 

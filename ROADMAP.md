@@ -41,9 +41,8 @@ held-out block remains unused.
 
 ## Next
 
-1. Finish idle-machine wall-time measurements and the frozen hash table.
-2. Maintainer decision: tag v1.2.0 as the honest-negative release, or authorise
-   attempt 2.
+The idle-machine wall times and the frozen hash table are complete, and v1.2.0
+is tagged. The open item is the maintainer decision on "attempt 2" (below).
 
 ## Attempt 2 (idea only, not authorised)
 

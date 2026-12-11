@@ -32,7 +32,7 @@ per wall second).
 | Drop-box demo → `out/drop-box.csv` | `npm run demo` | none | seconds (derived) |
 | Hover demo → `out/hover.csv` | `npm run demo:hover` | none | seconds (derived) |
 | Flight demo → `out/flight.csv` | `npm run demo:flight` | none | ~1 min (derived) |
-| Disturbance demo → `out/disturbance.csv` | `npm run demo:disturbance` | 1–5 | ~13 min (**measured**) |
+| Disturbance demo → `out/disturbance.csv` | `npm run demo:disturbance` | 1–5 | ~7 min (derived: the measured ~13 min run flew each trajectory once per window; both windows now share one flight) |
 | Quick disturbance → `out/disturbance-quick.csv` | `npm run demo:disturbance -- --quick` | 1–3 | ~1 min (derived) |
 | ZN identification → `out/zn_log.md` | `npm run zn` | fixed by script | < 1 min (derived) |
 | CMA-ES tuning → `out/autotune_checkpoint.json`, `out/autotune_history.csv`, `data/tunedGains.json` | `npm run tune` | 20261126 (optimizer), dev 1–5 (evaluation) | ~2 h 35 m (**measured**) |
@@ -68,7 +68,7 @@ winner.
 | `autotune_checkpoint.json` | `5c4d3e6489f01f6cea75aa462ae8a13b599f1358f1f22557da6200e569ec6a1d` | `results/autotune/autotune_checkpoint.json` |
 | `zn_log.md` | `4b9fd33e2f4b93c44d83d6aaa120805d7158902b60262707563e886d31b933d4` | `results/zn_log.md` |
 | `ablation.csv` | `e73a4e11c02121578805598976660a3ffdfce6e3e76b66fe63a5d29060f32dca` | `results/ablation.csv` |
-| `robustness.md` | `6942652e721b5ee4b683cb8521d998815a229d62465a96fe604f7584e69c52ec` | `results/robustness.md` |
+| `robustness.md` | `3865a21bfce13fd06057dc33138ac90ae12d70ece2065a94b730251700dcfc5b` | `results/robustness.md` |
 | `disturbance-quick.csv` | `51b7766d6a4450f5e5bb32943bf5460e50aaa8a693b9d96db98db4715af21b24` | `results/disturbance-quick.csv` |
 | `drop-box.csv` (demo) | `6512283ac7943c83902fc4e80280183b0581a717a98934a60231a3a758e49153` | hash only (1.3 MB not committed) |
 | `hover.csv` (demo) | `6e04b294bde2a15c7fe1f67a3edbf628b0d94351ffcc916ed8bbb0cc8ceb6d85` | hash only (14.7 MB) |

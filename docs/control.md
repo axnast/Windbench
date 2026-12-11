@@ -258,4 +258,4 @@ ROTATIONAL INDI is **not implemented**: it is conditional on the M4 dev-seed
 gate and is only reached if that gate passes.
 
 Observed dev-seed behaviour and the acceptance outcome are recorded in
-`docs/results/v12-dev.md` once the full M4 evaluation completes.
+`docs/v1.2-results.md`.

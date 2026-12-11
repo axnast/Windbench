@@ -3,7 +3,8 @@
  *
  * True position error (never the noisy measurement), five fixed seeds, 120 s
  * runs, RMS over [20,60] and [90,120] seconds. Each cell prints mean [min,max]
- * across seeds. Runtime is roughly ten minutes (105 runs x 120k steps).
+ * across seeds. Runtime is roughly 7 minutes (105 flights x 120k steps; both
+ * windows are accumulated from the same flight).
  *
  * Run with: npm run demo:disturbance
  *           npm run demo:disturbance -- --quick  (3 seeds, short runs; for

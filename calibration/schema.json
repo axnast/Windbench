@@ -4,11 +4,11 @@
   "units": "SI",
   "frames": ["ENU/FLU"],
   "required": {
-    "mass_inertia": ["id", "type", "airframeId", "collectedAt", "units", "frames", "mass", "com", "inertia", "method"],
-    "thrust_stand": ["id", "type", "motorId", "propId", "collectedAt", "units", "frames", "sampleRateHz", "instruments", "files"],
-    "motor_step": ["id", "type", "motorId", "propId", "collectedAt", "units", "sampleRateHz", "commandStep", "files"],
-    "battery": ["id", "type", "packId", "collectedAt", "units", "nominalVoltage", "capacityAh", "files"],
-    "flight_log": ["id", "type", "airframeId", "collectedAt", "units", "frames", "sensorRatesHz", "files"]
+    "mass_inertia": ["id", "type", "airframeId", "collectedAt", "units", "frames", "mass", "com", "inertia", "method", "license"],
+    "thrust_stand": ["id", "type", "motorId", "propId", "collectedAt", "units", "frames", "sampleRateHz", "instruments", "files", "license"],
+    "motor_step": ["id", "type", "motorId", "propId", "collectedAt", "units", "sampleRateHz", "commandStep", "files", "license"],
+    "battery": ["id", "type", "packId", "collectedAt", "units", "nominalVoltage", "capacityAh", "files", "license"],
+    "flight_log": ["id", "type", "airframeId", "collectedAt", "units", "frames", "sensorRatesHz", "files", "license"]
   },
   "fieldTypes": {
     "id": "string",

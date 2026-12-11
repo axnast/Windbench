@@ -118,6 +118,15 @@ npm run report:estimator
 
 Both estimators are usable but slightly worse than truth, as expected. These are **dev-seed diagnostics**, not a benchmark, not pre-registered, and never use held-out seeds 1001–1020.
 
+> **Protocol gap (recordkeeping).** This report is a 30 s diagnostic: it prints
+> RMS, max tilt, jitter and failure counts only. The 60 s horizon and the
+> `attErrRms` / `posErrRms` / `velErrRms` metrics defined in
+> `docs/estimation-protocol.md` §4–§5 are not emitted by the current script, so
+> criteria 3–5 of that protocol's acceptance rule cannot be regenerated from
+> this repository. The recorded pass/fail table in its Amendment A is kept as
+> evidence of the original evaluation, not as something the current command
+> reproduces.
+
 ## Limitations
 
 - Sensor sigmas are placeholders; no measured hardware data is used.
