@@ -13,6 +13,7 @@
 
 import { createPrng, nextGaussian, nextGaussian3 } from "../disturbance/prng";
 import type { PrngState } from "../disturbance/types";
+import { validateOnce } from "../validation";
 import { quatToEulerZYX } from "../math/quat";
 import type { Vec3 } from "../math/vec3";
 import type {
@@ -125,7 +126,7 @@ export function rawSensorStep(
   environment: Environment,
   dt: number,
 ): RawSensorStepResult {
-  validateRawSensorParams(params);
+  validateOnce(params, validateRawSensorParams);
   assertFinite("dt", dt);
   if (dt <= 0) throw new RangeError("dt must be positive");
   if (!params.enabled) throw new RangeError("rawSensorStep requires enabled params");

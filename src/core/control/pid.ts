@@ -15,6 +15,7 @@
  */
 
 import type { PidConfig, PidResult, PidState } from "./types";
+import { validateOnce } from "../validation";
 
 function assertFinite(name: string, value: number): void {
   if (!Number.isFinite(value)) {
@@ -62,7 +63,7 @@ export function pidStep(
   config: PidConfig,
 ): PidResult {
   assertValidState(state);
-  assertValidConfig(config);
+  validateOnce(config, assertValidConfig);
   assertFinite("error", error);
   assertFinite("measurement", measurement);
   assertFinite("dt", dt);

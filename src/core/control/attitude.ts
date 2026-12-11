@@ -22,6 +22,7 @@ import {
   type Quat,
 } from "../math/quat";
 import { vec3Cross, vec3Dot, vec3Normalize, vec3Scale, vec3Sub, type Vec3 } from "../math/vec3";
+import { validateOnce } from "../validation";
 import type { AttitudeParams } from "./types";
 
 function assertFinite(name: string, value: number): void {
@@ -72,7 +73,7 @@ export function attitudeRateCommand(
   target: Quat,
   params: AttitudeParams,
 ): Vec3 {
-  assertValidParams(params);
+  validateOnce(params, assertValidParams);
   const error = attitudeError(orientation, target);
 
   let tiltX = 2 * params.tiltGain * error[1];

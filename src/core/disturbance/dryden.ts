@@ -167,6 +167,30 @@ function secondOrder(tau: number, dt: number, sigma: number): SecondOrderFilter 
 }
 
 const constantsCache = new WeakMap<DrydenParams, DrydenConstants>();
+/** Validated core-steps-per-update, keyed by params then dt. */
+const scheduleCache = new WeakMap<DrydenParams, Map<number, number>>();
+
+function stepsPerUpdateFor(params: DrydenParams, dt: number): number {
+  let byDt = scheduleCache.get(params);
+  if (byDt === undefined) {
+    byDt = new Map();
+    scheduleCache.set(params, byDt);
+  }
+  const cached = byDt.get(dt);
+  if (cached !== undefined) return cached;
+  // The van Loan discretisation is built for 1/rateHz. A core step that does
+  // not divide that period would silently change the realised update rate, so
+  // reject it instead of running a different process than requested.
+  const steps = Math.round(1 / (params.rateHz * dt));
+  if (steps < 1 || Math.abs(steps * dt * params.rateHz - 1) > 1e-9) {
+    throw new RangeError(
+      `turbulence rateHz=${params.rateHz} is not representable at dt=${dt} s; ` +
+        `choose a dt that divides ${1 / params.rateHz} s`,
+    );
+  }
+  byDt.set(dt, steps);
+  return steps;
+}
 
 /**
  * MIL-F-8785C low-altitude length scales and sigmas, computed once per
@@ -240,19 +264,7 @@ export function drydenStep(
   if (dt <= 0) throw new RangeError("dt must be positive");
 
   const filter = drydenConstants(params);
-  // The van Loan discretisation is built for 1/rateHz. A core step that does
-  // not divide that period would silently change the realised update rate, so
-  // reject it instead of running a different process than requested.
-  const stepsPerUpdate = Math.round(1 / (params.rateHz * dt));
-  if (
-    stepsPerUpdate < 1 ||
-    Math.abs(stepsPerUpdate * dt * params.rateHz - 1) > 1e-9
-  ) {
-    throw new RangeError(
-      `turbulence rateHz=${params.rateHz} is not representable at dt=${dt} s; ` +
-        `choose a dt that divides ${1 / params.rateHz} s`,
-    );
-  }
+  const stepsPerUpdate = stepsPerUpdateFor(params, dt);
   const steps = state.stepsSinceUpdate + 1;
   if (steps < stepsPerUpdate) {
     return {
