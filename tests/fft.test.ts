@@ -97,6 +97,18 @@ describe("magnitudeSpectrum", () => {
     expect(spectrum.binHz).toBeCloseTo(50 / 4, 12);
   });
 
+  it("normalises the Hann window over the data, not the zero padding", () => {
+    const samples = Array.from({ length: 400 }, () => 3);
+    const spectrum = magnitudeSpectrum(samples, {
+      sampleRate: 50,
+      window: "hann",
+      detrend: false,
+      padToPowerOfTwo: true,
+    });
+    // The DC bin of a constant is the constant itself: Σ(c·w)/Σw = c.
+    expect(spectrum.magnitudes[0]).toBeCloseTo(3, 12);
+  });
+
   it("is deterministic and reports the sample rate", () => {
     const samples = [1, 2, 3, 4, 5, 6, 7, 8];
     const a = magnitudeSpectrum(samples, options);

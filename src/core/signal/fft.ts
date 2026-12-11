@@ -94,10 +94,12 @@ export function magnitudeSpectrum(
   }
   const window = new Float64Array(count);
   let windowSum = 0;
-  for (let index = 0; index < count; index++) {
+  // The window spans the real samples only; the zero-padded tail must not
+  // dilute its shape or its coherent gain.
+  for (let index = 0; index < samples.length; index++) {
     window[index] =
-      options.window === "hann" && count > 1
-        ? 0.5 * (1 - Math.cos((2 * Math.PI * index) / (count - 1)))
+      options.window === "hann" && samples.length > 1
+        ? 0.5 * (1 - Math.cos((2 * Math.PI * index) / (samples.length - 1)))
         : 1;
     windowSum += window[index]!;
   }
