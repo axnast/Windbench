@@ -171,6 +171,12 @@ until checked against the docs ([protocol §10](docs/v1.5-ops-protocol.md)).
 
 ![Windbench Ops: alarm dispatch routing around the Substation NFZ, an unsafe voice command blocked by the gate (both codes shown), and the storm preset's HIGH_WIND RTH](docs/demo.gif)
 
+Per-preset GIFs (rendered from deterministic sim traces, time-compressed):
+[alarm dispatch](docs/gifs/alarm-dispatch.gif) ·
+[unsafe voice blocked](docs/gifs/unsafe-voice.gif) ·
+[storm — stock](docs/gifs/storm-stock.gif) ·
+[storm — tuned](docs/gifs/storm-tuned.gif)
+
 ### Headline result (pre-registered, held-out)
 
 At the calibrated gust of 9 m/s on held-out seeds 3001–3020 (run once,
