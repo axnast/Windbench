@@ -234,6 +234,17 @@ describe("SafetyGate adversarial table (30+ cases)", () => {
   });
 });
 
+describe("SafetyGate demo-multiplier regression", () => {
+  it("ACCEL 5x does not double-apply the energy multiplier", () => {
+    // Regression: gate ctx passed the demo-scaled pack (capacity/5) AND a
+    // demo-scaled need (x5), squaring the multiplier and energy-blocking
+    // ordinary dispatches on the /ops page (demoMultiplier=5).
+    const rt = new OpsRuntime(site, { seed: 1, demoMultiplier: 5 });
+    const d = rt.submitCommand({ kind: "goto", target: { x: 85, y: 60, z: 20 }, speedMs: 5 }, "alarm");
+    expect(d.allowed).toBe(true);
+  });
+});
+
 describe("SafetyGate property: blocked implies no motion (docked)", () => {
   function mulberry32(seed: number): () => number {
     let a = seed >>> 0;

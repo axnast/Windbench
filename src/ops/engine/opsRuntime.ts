@@ -135,7 +135,7 @@ export class OpsRuntime {
     const snap = this.snapshot;
     const cruisePowerW =
       snap.powerW > 0
-        ? electricalPowerW(snap.powerW, opsBatteryParams(this.demoMultiplier, true))
+        ? electricalPowerW(snap.powerW, opsBatteryParams(1, true))
         : this.adapter.estimateHoverElectricalPowerW();
     const decision = this.gate.evaluate(command, source, {
       site: this.site,
@@ -145,7 +145,10 @@ export class OpsRuntime {
       activeFailsafe: this.fsm.activeFailsafe,
       socPct: snap.socPct,
       cruisePowerW,
-      batteryParams: opsBatteryParams(this.demoMultiplier, true),
+      // Unscaled pack: checkEnergyFeasibility applies demoMultiplier to the
+      // need side exactly once. (Passing the demo-scaled pack here would
+      // apply the multiplier twice.)
+      batteryParams: opsBatteryParams(1, true),
       demoMultiplier: this.demoMultiplier,
       knownMissionIds: this.knownMissionIds,
     });
