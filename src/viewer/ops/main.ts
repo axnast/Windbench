@@ -23,7 +23,7 @@ import {
   combineFinalHash,
   verifyAuditChain,
 } from "../../ops/engine/auditLog";
-import { VoiceInput, detectSpeechRecognitionCtor } from "./voiceInput";
+import { VoiceInput, describeSpeechError, detectSpeechRecognitionCtor } from "./voiceInput";
 import { OpsScene } from "./OpsScene";
 
 const DEMO_MULTIPLIER = 5; // always labelled ACCEL 5x in the HUD
@@ -166,7 +166,7 @@ micBtn.addEventListener("click", () => {
       utteranceEl.value = t;
       handleUtterance(t);
     },
-    onError: (e) => { interimEl.textContent = `voice error: ${e} — type instead`; },
+    onError: (e) => { interimEl.textContent = describeSpeechError(e); },
   });
 });
 

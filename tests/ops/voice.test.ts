@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   VoiceInput,
+  describeSpeechError,
   detectSpeechRecognitionCtor,
   type SpeechRecognitionLike,
   type SpeechResultEventLike,
@@ -76,6 +77,16 @@ describe("voiceInput", () => {
     expect(interims).toEqual(["climb to 120"]);
     expect(finals).toEqual(["Climb to 120 metres and inspect the substation"]);
     expect(error).toBe("");
+  });
+});
+
+describe("describeSpeechError", () => {
+  it("maps browser error codes to actionable hints", () => {
+    expect(describeSpeechError("not-allowed")).toContain("permission denied");
+    expect(describeSpeechError("audio-capture")).toContain("no microphone");
+    expect(describeSpeechError("network")).toContain("network");
+    expect(describeSpeechError("speech-unsupported")).toContain("not supported");
+    expect(describeSpeechError("something-else")).toContain("something-else");
   });
 });
 

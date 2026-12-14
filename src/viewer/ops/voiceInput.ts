@@ -54,6 +54,22 @@ export interface VoiceCallbacks {
   readonly onEnd?: () => void;
 }
 
+/** Human-readable hint for a SpeechRecognition error code. */
+export function describeSpeechError(error: string): string {
+  switch (error) {
+    case "not-allowed":
+      return "microphone permission denied — allow microphone access for this site (padlock icon → Microphone → Allow), or type instead";
+    case "audio-capture":
+      return "no microphone available — type instead";
+    case "network":
+      return "speech service network error — type instead";
+    case "speech-unsupported":
+      return "voice not supported in this browser — type instead";
+    default:
+      return `voice error: ${error} — type instead`;
+  }
+}
+
 export class VoiceInput {
   private recognition: SpeechRecognitionLike | null = null;
 
