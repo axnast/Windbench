@@ -15,6 +15,13 @@ Formerly **multirotor-sim**.
 > [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
 > [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
 
+> **v1.5 Ops (in development on `feature/v1.5-ops`; latest release remains
+> v1.2.1):** Phases 1–3 are complete — engine, safety gate + voice/text agent,
+> a pre-registered held-out storm study (seeds 3001–3020, run once: **null
+> primary result**, neither profile achieved a precision dock landing at the
+> calibrated 9 m/s gust), audit/replay, and an animated `/ops` page. See
+> [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md).
+
 > **v1.1:** opt-in raw sensors with complementary/ES-EKF estimation, a faster
 > hash-identical core loop, shareable URLs, a 50 Hz spectrum panel and Gamepad
 > RC input. Sensing stays Off by default; the v1.0 evidence is unchanged. See
@@ -69,6 +76,17 @@ Formerly **multirotor-sim**.
       data exists, or shipped only as clearly labelled placeholder-only opt-in
       layers. **Outcome: Dryden turbulence shipped; TDOB evaluated and not adopted after
 the M4 gate failed on dev seeds; M5 skipped.**
+- [ ] **v1.5 — Ops (Phases 1–4 complete on branch; release pending):** a
+      dock-operations layer over the unchanged core — airspace zones,
+      NFZ-aware routing, a priority failsafe state machine, and a voice/text
+      agent behind one deterministic safety gate — evaluated in a
+      pre-registered storm study with a **null primary result** (0/20 vs 0/20
+      dock landings at the calibrated 9 m/s gust). Protocol:
+      [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md), results:
+      [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md). Built from
+      public documentation only; no FlytBase code, APIs, or affiliation is
+      claimed, and every FlytBase-derived constant stays labelled unverified
+      until checked against the docs.
 
 ## Install (development)
 
@@ -116,8 +134,6 @@ to `main`.
 
 [Live demo](https://axnast.github.io/windbench/) · [viewer notes](docs/viewer.md)
 
-<!-- Add docs/demo.gif, then uncomment:
-     ![3D viewer with trail and live plots](docs/demo.gif) -->
 
 The viewer runs the same core simulator and cascaded controller at a fixed
 1 kHz. It shows the hex airframe built from its config, spin-direction-coloured
@@ -140,6 +156,82 @@ reaction-curve PI (rate only) or the committed autotuned gains straight from
 `data/*.json`; moving any slider switches the selector to *Custom*. The two ZN
 variants that hard-fail are not offered. See [docs/viewer.md](docs/viewer.md)
 for the runner, coordinate mapping and deployment details.
+
+## Windbench Ops (v1.5, in development)
+
+A dock-operations layer over the unchanged core: airspace zones with
+NFZ-aware return routing, a priority failsafe state machine, precision
+landing with safe-point fallback, and a voice/text agent — every command
+passing through **one deterministic safety gate**. Ops code lives in
+`src/ops/` (pure, DOM-free) and `src/viewer/ops/` (browser only);
+`src/core/` is not edited. Ops is built from public documentation only: it
+contains no FlytBase code or APIs and claims no affiliation; every
+FlytBase-derived constant remains labelled unverified `DESIGN-CHOICE`
+until checked against the docs ([protocol §10](docs/v1.5-ops-protocol.md)).
+
+![Windbench Ops: alarm dispatch routing around the Substation NFZ, an unsafe voice command blocked by the gate (both codes shown), and the storm preset's HIGH_WIND RTH](docs/demo.gif)
+
+### Headline result (pre-registered, held-out)
+
+At the calibrated gust of 9 m/s on held-out seeds 3001–3020 (run once,
+under lock):
+
+| Profile | Dock landings | Wilson 95% CI |
+|---|---:|---|
+| default | 0/20 | [0.000, 0.161] |
+| tuned | 0/20 | [0.000, 0.161] |
+
+Exact McNemar **p = 1.0** (no discordant pairs); neither profile ever
+achieved a precision-landing lock. The failsafe chain landed safely at the
+safe point in 28/40 runs; 2 crashes (touchdown tilt, one per profile);
+**zero NFZ entries and zero geofence breaches**. Full tables, secondaries
+and limitations: [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md) ·
+frozen protocol: [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md).
+
+### Architecture
+
+```mermaid
+flowchart LR
+  UI["UI buttons"] --> GATE["SafetyGate<br/>single chokepoint"]
+  VOICE["Voice / text<br/>intent parser"] --> GATE
+  ALARM["Alarm payloads"] --> GATE
+  PRESET["Presets"] --> GATE
+  GATE --> RT["OpsRuntime tick<br/>zones · failsafe FSM · dock"]
+  FSM["Failsafe FSM"] --> RT
+  RT --> ADAPT["CoreAdapter<br/>(guidance / wind / battery shims)"]
+  ADAPT --> CORE["src/core simulateStep<br/>(unchanged)"]
+  RT --> AUDIT["Hash-chained audit log<br/>+ replay"]
+```
+
+### Run it
+
+```bash
+npm run dev          # viewer at / and Ops at /ops.html
+npm run ops:smoke    # headless storm run (seed, gust, profile args)
+npm run storm:calibrate  # dev-seed sweep that decides G* (protocol §8.1)
+npm run storm:study      # held-out run — ONE-SHOT, lock-guarded (§8.2)
+```
+
+### Determinism and replay
+
+Ops adds no `Math.random` or wall-clock reads: time is sim time, randomness
+is the seeded core PRNG. Every approved command is logged with its sim
+time; the sampled state hash (FNV-1a over quantized state every 10th step,
+plus the event stream) must reproduce exactly on replay — verified in the
+slow audit suite and inside the held-out study run itself. Bit-exactness
+is claimed only on the same JS engine.
+
+### Limitations
+
+- Precision-landing "lock" is loiter accuracy against truth state — there
+  is no camera/fiducial model, sensor noise is off in the study loop.
+- Plant and power constants are placeholders (as in v1.0–v1.2); battery
+  demo scaling (`ACCEL Nx`) is always labelled in the HUD.
+- Link/rain faults are ops toggles, not modelled radios.
+- The agent ships the zero-key rule parser + voice; the LLM proxy is
+  deferred (see protocol §5.3) — no API key is needed.
+- All FlytBase-derived thresholds are unverified design choices
+  (protocol §10) pending checks against public docs.
 
 ## Architecture
 

@@ -16,6 +16,9 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
+| v1.5 Ops | **Phases 1–4 complete on branch** `feature/v1.5-ops` (2026-12-14); release pending merge to `main`; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
+| v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
+| Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
 | v1.2 protocol | `docs/v1.2-protocol.md`, frozen; **no amendment made** |
@@ -39,6 +42,83 @@ rule frozen before the re-run; (3) a calm-wind gate for the A3 regression;
 (4) a full dev re-run on 1–5 reported as a second attempt with the original
 failure retained; (5) only then, if authorised, seeds 2001–2020 exactly once,
 with no tuning on them.
+
+## v1.5 Ops, Phase 0 (2026-12-14)
+
+Maintainer decision dated 2026-12-14: the dock-operations layer is v1.5
+(ROADMAP renumbered accordingly; v1.3/v1.4 deferred, PX4 SITL → v1.6).
+Phase 0 committed the protocol skeleton (`docs/v1.5-ops-protocol.md`,
+unfrozen) and roadmap/status renumbering. No code, no core change, no seed
+used. Recorded deviations from the source build plan: the core battery model
+is the single SOC source (no invented rotor disk area, no second power
+model); Phase 2 ships the rule-based intent parser and voice first, with
+the serverless LLM proxy deferred; the storm gust is a ramped mean wind
+implemented in the ops adapter. The protocol's §8.1 proposals (profile
+naming, crash definition, wind direction) freeze in a later commit before
+any calibration run.
+
+## v1.5 Ops, Phase 1 (2026-12-14)
+
+Engine landed in `src/ops/` (pure, DOM-free; `src/core/` untouched — empty
+diff): types + default site, geo-projection, geometry, NFZ router, core
+adapter over `simulateStep` (guidance/battery/wind-override shims in ops),
+failsafe FSM, dock controller, deterministic `OpsRuntime` tick with runtime
+zone enforcement. Phase 1 exit criteria met: engine unit tests and the slow
+determinism test green (same seed → identical storm hash, different seed →
+diverges), and the headless storm smoke (`npm run ops:smoke`) completes the
+full HIGH_WIND → RTH → precision-landing-timeout → RTSL → safe-point story
+at a placeholder gust of 13.5 m/s for the default profile. Tuned at the
+same placeholder gust also times out on seed 1 — whether preset 4's clean
+dock landing occurs is for the Phase 3 calibration to decide, not assumed.
+Pre-freeze amendment recorded in the protocol §4.7/Amendments (arrival
+radius 3.0 m; search clock altitude-gated). Fast suite: 74 files,
+599 passed / 1 skipped (76 s, machine under load; one pre-existing OU-wind
+statistic test timed out under contention in a first run and passed alone
+in 6.9 s and in the rerun).
+
+## v1.5 Ops, Phase 2 (2026-12-14)
+
+Safety gate landed as the single chokepoint (`SafetyGate`, wired into
+`OpsRuntime.submitCommand`): schema → state/dock placement → active
+failsafe → altitude/distance → target zone → route → energy, collecting all
+violations. Alarm parser (validate → ENU → gate, metadata sanitized),
+6-tool schema with batch cap of 3, rule-based intent parser with site
+registry, and the four presets through the real gate. Phase 2 exit criteria:
+presets 1–2 fast-tested (alarm dispatch approved with NFZ clearance, unsafe
+voice blocked with both codes and zero motion); presets 3–4 slow-tested
+(both complete terminal landings at placeholder gust 13.5 m/s, no NFZ
+entry — landing story still awaits Phase 3 calibration); 34-case adversarial
+gate table + seeded property test (blocked ⇒ no motion) pass. `/ops` page
+ships in the build (voice push-to-talk, text fallback, preset buttons,
+gate log); voice in Chrome still needs human sign-off. Fast suite:
+78 files, 655 passed / 1 skipped. LLM proxy remains deferred by decision.
+
+## v1.5 Ops, Phase 3 (2026-12-14)
+
+Protocol frozen before calibration (one dated post-freeze amendment:
+mission budget 120 s → 180 s, dev smoke seen, no calibration/held-out
+results seen). Calibration on dev seeds 1–5: **G\* = 9 m/s** (both profiles
+survive all seeds only there; touchdown tilt binding). Held-out study on
+seeds 3001–3020 ran once under lock (`docs/results/storm-heldout.lock.json`):
+**null primary result — dock landings 0/20 vs 0/20, McNemar p = 1**; neither
+profile ever locked; 2 crashes (one per profile); NFZ entries and geofence
+breaches zero; seed-3001 audit replayed bit-identical. Full results:
+`docs/v1.5-storm-results.md`. Audit log + replay landed (hash-chained,
+FNV-1a; replay verified in slow suite). `/ops` is now an animated 3D page
+(scene, HUD, fault toggles, gate log, audit export/verify); demo GIF at
+`docs/demo.gif` recorded from the real page. A gate energy bug found via
+the page (demo multiplier applied twice) is fixed with a regression test.
+Fast suite: 79 files, 662 passed / 1 skipped.
+
+## v1.5 Ops, Phase 4 (2026-12-14)
+
+Outreach docs complete: README Ops section (pitch, demo GIF, headline
+null-result table with intervals, Mermaid architecture, how-to-run,
+determinism/replay, limitations, protocol/results links), GIF recorded
+from the real `/ops` page, outreach message drafted at
+`docs/v1.5-outreach-message.md`. Not done by the agent: merging to `main`
+(Pages publish), sending the message, human voice-in-Chrome sign-off.
+Latest release remains v1.2.1 until the maintainer tags v1.5.
 
 ## Outstanding
 

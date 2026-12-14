@@ -11,6 +11,12 @@ export default defineConfig({
   build: {
     target: "es2022",
     outDir: "dist",
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        ops: "ops.html",
+      },
+    },
   },
   server: {
     port: 5173,

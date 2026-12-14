@@ -1,0 +1,156 @@
+/**
+ * Dock enclosure + precision-landing lock (protocol §4.7). All thresholds
+ * DESIGN-CHOICE, collected in one config object so the study can state them.
+ *
+ * "Lock" here is loiter accuracy against truth state (no vision model):
+ * horizontal error < 0.25 m and tilt < 6 deg sustained (with decay) for
+ * 1.5 s. Search timeout fires PRECISION_LANDING_TIMEOUT handling in the
+ * failsafe FSM via `plSearchSec`.
+ */
+
+export interface DockConfig {
+  readonly enclosureTravelSec: number;
+  readonly arrivalRadiusM: number;
+  readonly searchAltitudeM: number;
+  readonly lockRadiusM: number;
+  readonly lockTiltRad: number;
+  readonly lockRequiredSec: number;
+  readonly lockDecayRate: number;
+  readonly descentRateMs: number;
+  readonly searchTimeoutSec: number;
+}
+
+/** DESIGN-CHOICE defaults (protocol §4.7). */
+export const DEFAULT_DOCK_CONFIG: DockConfig = {
+  enclosureTravelSec: 4,
+  // DESIGN-CHOICE (amended pre-freeze 2026-12-14, protocol §4.7): 3 m, not
+  // 0.8 m — in storm wind the drone may never station-keep within 0.8 m at
+  // task altitude, so search must begin from a wider arrival gate.
+  arrivalRadiusM: 3.0,
+  searchAltitudeM: 3.0,
+  lockRadiusM: 0.25,
+  lockTiltRad: (6 * Math.PI) / 180,
+  lockRequiredSec: 1.5,
+  lockDecayRate: 2,
+  descentRateMs: 0.5,
+  searchTimeoutSec: 8,
+};
+
+export type EnclosureState = "CLOSED" | "OPENING" | "OPEN" | "CLOSING";
+
+export interface PrecisionLandingInput {
+  readonly horizontalErrorM: number;
+  readonly rollRad: number;
+  readonly pitchRad: number;
+  /** Current altitude AGL (m). When present, lock/search only accumulate
+   * near the search altitude — the transit descent from task altitude is
+   * not part of the 8 s search budget. */
+  readonly altitudeM?: number;
+}
+
+export class DockController {
+  private readonly config: DockConfig;
+  private enclosure: EnclosureState = "CLOSED";
+  private enclosureTimerSec = 0;
+  private lockSec = 0;
+  private searchSec = 0;
+  private searching = false;
+  private lockAchieved = false;
+
+  constructor(config: DockConfig = DEFAULT_DOCK_CONFIG) {
+    this.config = config;
+  }
+
+  get configValues(): DockConfig {
+    return this.config;
+  }
+
+  get enclosureState(): EnclosureState {
+    return this.enclosure;
+  }
+
+  get isOpen(): boolean {
+    return this.enclosure === "OPEN";
+  }
+
+  get lockSeconds(): number {
+    return this.lockSec;
+  }
+
+  get searchSeconds(): number {
+    return this.searchSec;
+  }
+
+  get inPrecisionSearch(): boolean {
+    return this.searching;
+  }
+
+  get precisionLocked(): boolean {
+    return this.lockAchieved;
+  }
+
+  requestOpen(): void {
+    if (this.enclosure === "CLOSED" || this.enclosure === "CLOSING") {
+      this.enclosure = "OPENING";
+      this.enclosureTimerSec = 0;
+    }
+  }
+
+  requestClose(): void {
+    if (this.enclosure === "OPEN" || this.enclosure === "OPENING") {
+      this.enclosure = "CLOSING";
+      this.enclosureTimerSec = 0;
+    }
+  }
+
+  /** True when the drone is within the dock arrival radius (RTH → search). */
+  arrivedAtDock(horizontalErrorM: number): boolean {
+    return horizontalErrorM <= this.config.arrivalRadiusM;
+  }
+
+  enterPrecisionSearch(): void {
+    this.searching = true;
+    this.lockSec = 0;
+    this.searchSec = 0;
+    this.lockAchieved = false;
+  }
+
+  exitPrecisionSearch(): void {
+    this.searching = false;
+  }
+
+  /**
+   * Advance enclosure travel and, while searching, the lock accumulator.
+   * Returns the precision-landing signals for this tick.
+   */
+  update(dt: number, input?: PrecisionLandingInput): { readonly timeout: boolean } {
+    if (this.enclosure === "OPENING" || this.enclosure === "CLOSING") {
+      this.enclosureTimerSec += dt;
+      if (this.enclosureTimerSec >= this.config.enclosureTravelSec) {
+        this.enclosure = this.enclosure === "OPENING" ? "OPEN" : "CLOSED";
+        this.enclosureTimerSec = 0;
+      }
+    }
+
+    let timeout = false;
+    if (this.searching && input !== undefined && !this.lockAchieved) {
+      const altOk =
+        input.altitudeM === undefined ||
+        input.altitudeM <= this.config.searchAltitudeM + 2;
+      if (altOk) this.searchSec += dt;
+      const tiltOk =
+        Math.max(Math.abs(input.rollRad), Math.abs(input.pitchRad)) < this.config.lockTiltRad;
+      if (altOk && input.horizontalErrorM < this.config.lockRadiusM && tiltOk) {
+        this.lockSec += dt;
+      } else {
+        this.lockSec = Math.max(0, this.lockSec - this.config.lockDecayRate * dt);
+      }
+      if (this.lockSec >= this.config.lockRequiredSec) {
+        this.lockAchieved = true;
+      } else if (this.searchSec > this.config.searchTimeoutSec) {
+        timeout = true;
+      }
+    }
+    return { timeout };
+  }
+}
