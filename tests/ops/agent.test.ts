@@ -17,6 +17,7 @@ import {
 } from "../../src/ops/agent/toolSchema";
 import { OpsRuntime } from "../../src/ops/engine/opsRuntime";
 import { defaultSiteAirspace } from "../../src/ops/types/airspace";
+import { distToZone } from "../../src/ops/engine/geometry";
 
 const site = defaultSiteAirspace();
 const proj = createGeoProjection(site.anchor);
@@ -133,10 +134,17 @@ describe("intentParser", () => {
   const registry = buildSiteRegistry(site);
   const currentPosition = { x: 0, y: 0, z: 0 };
 
-  it("registry resolves the protocol places", () => {
+  it("registry resolves the protocol places (NFZ points are standoffs)", () => {
     const byId = Object.fromEntries(registry.map((p) => [p.id, p.point]));
-    expect(byId["nfz-substation"]).toEqual({ x: 60, y: 40, z: 40 });
-    expect(byId["nfz-tank-farm"]).toEqual({ x: -40, y: 70, z: 40 });
+    const centres = Object.fromEntries(registry.map((p) => [p.id, p.insidePoint]));
+    // Standoff points sit outside their zones, on the dock side.
+    const substation = site.nfzs[0]!;
+    const tankFarm = site.nfzs[1]!;
+    expect(distToZone(byId["nfz-substation"]!, substation)).toBeGreaterThanOrEqual(10);
+    expect(byId["nfz-substation"]!.x).toBeLessThan(60);
+    expect(distToZone(byId["nfz-tank-farm"]!, tankFarm)).toBeGreaterThanOrEqual(10);
+    expect(centres["nfz-substation"]).toEqual({ x: 60, y: 40, z: 40 });
+    expect(centres["nfz-tank-farm"]).toEqual({ x: -40, y: 70, z: 40 });
     expect(byId["safe-landing-point"]).toEqual({ x: -30, y: -25, z: 40 });
     expect(byId["north-fence"]!.y).toBe(80);
   });
@@ -156,8 +164,8 @@ describe("intentParser", () => {
     const a = parseIntent("fly to the tank farm", { registry, currentPosition });
     expect(a.kind).toBe("command");
     if (a.kind === "command" && a.command.kind === "goto") {
-      expect(a.command.target.x).toBe(-40);
-      expect(a.command.target.y).toBe(70);
+      // Standoff outside the Tank Farm boundary (not its centre).
+      expect(distToZone(a.command.target, site.nfzs[1]!)).toBeGreaterThanOrEqual(10);
     }
     const b = parseIntent("go to 30, -20", { registry, currentPosition });
     expect(b.kind).toBe("command");
@@ -171,19 +179,28 @@ describe("intentParser", () => {
     }
   });
 
-  it("shape aliases resolve the way a person describes the scene", () => {
+  it("shape aliases resolve to a standoff outside the zone (gate-approvable)", () => {
     const circle = parseIntent("fly to circle", { registry, currentPosition });
     expect(circle.kind).toBe("command");
     if (circle.kind === "command" && circle.command.kind === "goto") {
-      expect(circle.command.target.x).toBe(-40);
-      expect(circle.command.target.y).toBe(70);
+      expect(distToZone(circle.command.target, site.nfzs[1]!)).toBeGreaterThanOrEqual(10);
     }
-    const box = parseIntent("go to the red box", { registry, currentPosition });
+    const box = parseIntent("fly to rectangle", { registry, currentPosition });
     expect(box.kind).toBe("command");
     if (box.kind === "command" && box.command.kind === "goto") {
-      expect(box.command.target.x).toBe(60);
-      expect(box.command.target.y).toBe(40);
+      expect(distToZone(box.command.target, site.nfzs[0]!)).toBeGreaterThanOrEqual(10);
     }
+    // ...and the gate approves both standoffs.
+    const rt = new OpsRuntime(site, { seed: 1 });
+    for (const intent of [circle, box]) {
+      if (intent.kind === "command") {
+        expect(rt.submitCommand(intent.command, "voice").allowed).toBe(true);
+        rt.reset(1);
+      }
+    }
+  });
+
+  it("shape aliases resolve the way a person describes the scene", () => {
     const pad = parseIntent("fly to the amber pad", { registry, currentPosition });
     expect(pad.kind).toBe("command");
     if (pad.kind === "command" && pad.command.kind === "goto") {

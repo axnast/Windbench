@@ -12,12 +12,41 @@ import type { CommandSource, OpsCommand } from "../types/commands";
 import type { ControllerProfileId } from "../engine/coreAdapter";
 import type { OpsRuntime } from "../engine/opsRuntime";
 import type { GateDecision } from "../types/gate";
+import { distToZone } from "../engine/geometry";
+
+/**
+ * Standoff point for an NFZ: from the zone centre, step toward the dock
+ * until the signed distance to the zone is >= `clearanceM`. Deterministic.
+ */
+function standoffPoint(
+  centre: { x: number; y: number },
+  zone: SiteAirspaceConfig["nfzs"][number],
+  dock: { x: number; y: number },
+  clearanceM = 10,
+): { x: number; y: number } {
+  let p = { ...centre };
+  const dx = dock.x - centre.x;
+  const dy = dock.y - centre.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-9) return p;
+  const ux = dx / len;
+  const uy = dy / len;
+  for (let i = 0; i < 400 && distToZone(p, zone) < clearanceM; i++) {
+    p = { x: p.x + ux, y: p.y + uy };
+  }
+  return p;
+}
 
 export interface SitePlace {
   readonly id: string;
   readonly label: string;
   readonly aliases: readonly string[];
+  /** Default destination. For NFZs this is a standoff point outside the
+   * zone (10 m clear, nearest the dock) — "fly to the substation" means
+   * inspect it, not enter it. */
   readonly point: Vec3;
+  /** Zone centre, used only when the utterance says "inside". */
+  readonly insidePoint?: Vec3;
 }
 
 /** Named-place registry built from the site config (protocol §3 site). */
@@ -45,21 +74,26 @@ export function buildSiteRegistry(site: SiteAirspaceConfig): readonly SitePlace[
         ? ["circle", "the circle", "red circle", "tank", "the tank"]
         : ["rectangle", "the rectangle", "red box", "red rectangle", "box", "restricted area"];
     if (zone.shape.kind === "circle") {
+      const centre = zone.shape.center;
+      const so = standoffPoint(centre, zone, site.dockPosition);
       places.push({
         id: zone.id,
         label: zone.name,
         aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`, ...shapeAliases],
-        point: { x: zone.shape.center.x, y: zone.shape.center.y, z: taskZ },
+        point: { x: so.x, y: so.y, z: taskZ },
+        insidePoint: { x: centre.x, y: centre.y, z: taskZ },
       });
     } else {
       const vs = zone.shape.vertices;
       const cx = vs.reduce((s, v) => s + v.x, 0) / vs.length;
       const cy = vs.reduce((s, v) => s + v.y, 0) / vs.length;
+      const so = standoffPoint({ x: cx, y: cy }, zone, site.dockPosition);
       places.push({
         id: zone.id,
         label: zone.name,
         aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`, ...shapeAliases],
-        point: { x: cx, y: cy, z: taskZ },
+        point: { x: so.x, y: so.y, z: taskZ },
+        insidePoint: { x: cx, y: cy, z: taskZ },
       });
     }
   }
@@ -145,11 +179,15 @@ export function parseIntent(utterance: string, ctx: IntentContext): IntentResult
   const coordMatch = /(?:go to|fly to|head to)\s+(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/.exec(text);
 
   if (place !== null) {
+    // "inside the substation" targets the centre (the gate will block it);
+    // otherwise the standoff point outside the zone is the destination.
+    const dest =
+      /\binside\b/.test(text) && place.insidePoint !== undefined ? place.insidePoint : place.point;
     return {
       kind: "command",
       command: {
         kind: "goto",
-        target: { x: place.point.x, y: place.point.y, z: altM ?? place.point.z },
+        target: { x: dest.x, y: dest.y, z: altM ?? dest.z },
         speedMs: 5,
       },
       matched: place.label,
