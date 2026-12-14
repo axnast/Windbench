@@ -16,7 +16,7 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **Phase 3 (storm study + visuals) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phase 4 (outreach) pending; voice-in-Chrome human sign-off outstanding; see `docs/v1.5-storm-results.md` |
+| v1.5 Ops | **Phases 1–4 complete on branch** `feature/v1.5-ops` (2026-12-14); release pending merge to `main`; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
 | Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
@@ -109,6 +109,16 @@ FNV-1a; replay verified in slow suite). `/ops` is now an animated 3D page
 `docs/demo.gif` recorded from the real page. A gate energy bug found via
 the page (demo multiplier applied twice) is fixed with a regression test.
 Fast suite: 79 files, 662 passed / 1 skipped.
+
+## v1.5 Ops, Phase 4 (2026-12-14)
+
+Outreach docs complete: README Ops section (pitch, demo GIF, headline
+null-result table with intervals, Mermaid architecture, how-to-run,
+determinism/replay, limitations, protocol/results links), GIF recorded
+from the real `/ops` page, outreach message drafted at
+`docs/v1.5-outreach-message.md`. Not done by the agent: merging to `main`
+(Pages publish), sending the message, human voice-in-Chrome sign-off.
+Latest release remains v1.2.1 until the maintainer tags v1.5.
 
 ## Outstanding
 

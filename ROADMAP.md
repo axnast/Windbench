@@ -64,6 +64,13 @@ Seeds 3001–3020 are reserved for the v1.5 held-out storm study. They are
 distinct from 2001–2020, which remain reserved and unused for a possible
 TDOB attempt 2 (below).
 
+**Phase 4 (outreach docs) complete 2026-12-14 on the branch:** README Ops
+section (GIF, headline null-result table, Mermaid architecture,
+limitations), demo GIF recorded (`docs/demo.gif`), outreach message
+drafted (`docs/v1.5-outreach-message.md`). Remaining before release:
+merge to `main` (Pages), maintainer sends the message, human voice-in-Chrome
+sign-off.
+
 ## Attempt 2 (idea only, not authorised)
 
 Prerequisites, in order, before any new run:
