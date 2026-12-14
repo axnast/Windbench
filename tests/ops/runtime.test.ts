@@ -17,6 +17,14 @@ function runUntil(
 }
 
 describe("OpsRuntime", () => {
+  it("reset clears fault toggles (rain fault does not survive a reset)", () => {
+    const rt = new OpsRuntime(defaultSiteAirspace(), { seed: 1 });
+    rt.setFaults({ rainFault: true });
+    rt.reset(1);
+    rt.tick();
+    expect(rt.fsm.activeFailsafe).toBeNull();
+  });
+
   it("flies a goto: dock opens, takeoff, route, hover at target", () => {
     const rt = new OpsRuntime(defaultSiteAirspace(), { seed: 3 });
     rt.submit({ kind: "goto", target: { x: 25, y: -15, z: 12 }, speedMs: 4 });

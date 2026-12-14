@@ -190,6 +190,14 @@ export class OpsRuntime {
     this.flightState = "DOCKED";
     this.queue.length = 0;
     this.pendingGoto = null;
+    this.takeoffDestination = null;
+    this.faults = {
+      rainFault: false,
+      rcLinkDown: false,
+      lteLinkDown: false,
+      gcsLinkDown: false,
+      prioritizeMission: false,
+    };
     this.routeQueue = [];
     this.routeFinal = null;
     this.commandedTarget = null;
