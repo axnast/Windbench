@@ -28,7 +28,7 @@ import type { DisturbanceParams } from "../../core/disturbance/types";
 import { withGains } from "../../core/tuning/params";
 import tunedJson from "../../../data/tunedGains.json";
 import type { Vec3 } from "../types/airspace";
-import { opsBatteryParams } from "./batteryAdapter";
+import { electricalPowerW, hoverMechanicalPowerW, opsBatteryParams } from "./batteryAdapter";
 
 export const OPS_DT = 0.001;
 
@@ -231,6 +231,11 @@ export class CoreAdapter implements WindbenchCoreAdapter {
     }
     this.mode = { kind: "descent", rateMs };
     this.guidance = toOps(this.core.multirotor.body.position);
+  }
+
+  /** Hover electrical power estimate (W) for gate energy checks pre-takeoff. */
+  estimateHoverElectricalPowerW(): number {
+    return electricalPowerW(hoverMechanicalPowerW(this.config), opsBatteryParams(this.demoMultiplier, true));
   }
 
   setControllerProfile(p: ControllerProfileId): void {

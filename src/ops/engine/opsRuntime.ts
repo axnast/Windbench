@@ -11,7 +11,10 @@
  */
 
 import { defaultSiteAirspace, type SiteAirspaceConfig, type Vec3 } from "../types/airspace";
-import type { OpsCommand } from "../types/commands";
+import type { CommandSource, OpsCommand } from "../types/commands";
+import type { GateDecision, GtlOutsideFencePolicy } from "../types/gate";
+import { SafetyGate } from "./safetyGate";
+import { opsBatteryParams, electricalPowerW } from "./batteryAdapter";
 import type { FailsafeAction } from "../types/failsafe";
 import { CoreAdapter, type ControllerProfileId, type WindbenchStepSnapshot } from "./coreAdapter";
 import { DockController } from "./dockController";
@@ -47,6 +50,8 @@ export interface OpsRuntimeOptions {
   readonly demoMultiplier?: number;
   readonly profile?: ControllerProfileId;
   readonly seed?: number;
+  readonly gtlOutsideFencePolicy?: GtlOutsideFencePolicy;
+  readonly knownMissionIds?: readonly string[];
 }
 
 export interface RuntimeEvent {
@@ -63,6 +68,9 @@ export class OpsRuntime {
   readonly dock = new DockController();
   readonly fsm = new FailsafeFsm();
   readonly site: SiteAirspaceConfig;
+  readonly gate: SafetyGate;
+  private readonly demoMultiplier: number;
+  private readonly knownMissionIds: readonly string[];
 
   private flightState: FlightState = "DOCKED";
   private snapshot: WindbenchStepSnapshot;
@@ -88,7 +96,10 @@ export class OpsRuntime {
 
   constructor(site: SiteAirspaceConfig = defaultSiteAirspace(), options: OpsRuntimeOptions = {}) {
     this.site = site;
-    this.adapter = new CoreAdapter({ demoMultiplier: options.demoMultiplier ?? 1 });
+    this.gate = new SafetyGate({ gtlOutsideFencePolicy: options.gtlOutsideFencePolicy ?? "reject" });
+    this.demoMultiplier = options.demoMultiplier ?? 1;
+    this.knownMissionIds = options.knownMissionIds ?? [];
+    this.adapter = new CoreAdapter({ demoMultiplier: this.demoMultiplier });
     this.adapter.reset(options.seed ?? 1);
     this.adapter.setControllerProfile(options.profile ?? "default");
     this.snapshot = this.adapter.currentSnapshot();
@@ -106,13 +117,57 @@ export class OpsRuntime {
     return this.events;
   }
 
-  /** Queue an approved command; applied at the next tick's drain step. */
+  /** Queue an already-approved command; applied at the next tick's drain step. */
   submit(command: OpsCommand): void {
     this.queue.push(command);
   }
 
+  /**
+   * The gated entry point (Phase 2): every external command — UI, voice,
+   * LLM, alarm, preset — goes through the safety gate here. Blocked
+   * commands are logged and never queued (no setpoint change follows).
+   */
+  submitCommand(command: OpsCommand, source: CommandSource = "ui"): GateDecision {
+    const snap = this.snapshot;
+    const cruisePowerW =
+      snap.powerW > 0
+        ? electricalPowerW(snap.powerW, opsBatteryParams(this.demoMultiplier, true))
+        : this.adapter.estimateHoverElectricalPowerW();
+    const decision = this.gate.evaluate(command, source, {
+      site: this.site,
+      tSim: snap.simTimeSec,
+      position: { x: snap.positionEnu.x, y: snap.positionEnu.y },
+      flightState: this.flightState,
+      activeFailsafe: this.fsm.activeFailsafe,
+      socPct: snap.socPct,
+      cruisePowerW,
+      batteryParams: opsBatteryParams(this.demoMultiplier, true),
+      demoMultiplier: this.demoMultiplier,
+      knownMissionIds: this.knownMissionIds,
+    });
+    this.logEvent(snap.simTimeSec, `GATE_${decision.code}`);
+    if (decision.allowed) {
+      this.queue.push(decision.sanitized ?? command);
+    }
+    return decision;
+  }
+
   setFaults(faults: Partial<RuntimeFaults>): void {
     this.faults = { ...this.faults, ...faults };
+  }
+
+  /**
+   * Simulation-control tool (not a drone command; bypasses the gate by
+   * design, logged). Only works while docked.
+   */
+  switchController(profile: ControllerProfileId): boolean {
+    if (this.flightState !== "DOCKED") {
+      this.logEvent(this.snapshot.simTimeSec, "SWITCH_CONTROLLER_BLOCKED_NOT_DOCKED");
+      return false;
+    }
+    this.adapter.setControllerProfile(profile);
+    this.logEvent(this.snapshot.simTimeSec, `CONTROLLER_PROFILE_${profile.toUpperCase()}`);
+    return true;
   }
 
   injectWindOverride(g: { speedMs: number; directionDeg: number; turbulence: number }): void {

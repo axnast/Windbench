@@ -138,10 +138,14 @@ export function segmentInsidePolygon(a: Vec2, b: Vec2, vertices: readonly Vec2[]
   for (let i = 0; i < n; i++) {
     const c = vertices[i]!;
     const d = vertices[(i + 1) % n]!;
-    if (!segmentsIntersect(a, b, c, d)) continue;
+    // Proper crossing only: the segments cross at a point interior to both.
+    // Touching (at endpoints/vertices/boundary) is allowed — e.g. a route
+    // ending exactly on the fence boundary.
     const dc = cross(sub(b, a), sub(c, a));
     const dd = cross(sub(b, a), sub(d, a));
-    if (dc * dd < -EPS) return false;
+    const da = cross(sub(d, c), sub(a, c));
+    const db = cross(sub(d, c), sub(b, c));
+    if (dc * dd < -EPS && da * db < -EPS) return false;
   }
   return true;
 }
