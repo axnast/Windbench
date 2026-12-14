@@ -47,6 +47,7 @@ export interface StormRunResult {
   readonly touchdownVerticalSpeedMs: number | null;
   readonly touchdownTiltDeg: number | null;
   readonly minNfzClearanceM: number;
+  readonly geofenceBreach: boolean;
   readonly simTimeSec: number;
   readonly stepsExecuted: number;
   readonly events: readonly string[];
@@ -74,6 +75,7 @@ export function runStormMission(site: SiteAirspaceConfig, options: StormRunOptio
   let touchdownVertSpeed: number | null = null;
   let touchdownTilt: number | null = null;
   let minClearance = Number.POSITIVE_INFINITY;
+  let geofenceBreach = false;
   let peakSaturation = 0;
   let peakSearchErr: number | null = null;
   let leftDock = false;
@@ -119,6 +121,9 @@ export function runStormMission(site: SiteAirspaceConfig, options: StormRunOptio
       const p = { x: snap.positionEnu.x, y: snap.positionEnu.y };
       for (const zone of site.nfzs) {
         if (zone.synced) minClearance = Math.min(minClearance, distToZone(p, zone));
+      }
+      if (site.geofence !== null && site.geofence.synced && distToZone(p, site.geofence) > 0) {
+        geofenceBreach = true;
       }
       peakSaturation = Math.max(peakSaturation, snap.motorSaturationPct);
       if (rt.state === "PL_SEARCH") {
@@ -168,6 +173,7 @@ export function runStormMission(site: SiteAirspaceConfig, options: StormRunOptio
     touchdownVerticalSpeedMs: touchdownVertSpeed,
     touchdownTiltDeg: touchdownTilt,
     minNfzClearanceM: Number.isFinite(minClearance) ? minClearance : 0,
+    geofenceBreach,
     simTimeSec: rt.currentSnapshot.simTimeSec,
     stepsExecuted: ticksExecuted,
     events: types,
