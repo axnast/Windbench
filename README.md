@@ -69,6 +69,14 @@ Formerly **multirotor-sim**.
       data exists, or shipped only as clearly labelled placeholder-only opt-in
       layers. **Outcome: Dryden turbulence shipped; TDOB evaluated and not adopted after
 the M4 gate failed on dev seeds; M5 skipped.**
+- [ ] **v1.5 — Ops (in progress):** a dock-operations layer over the unchanged
+      core — airspace zones, NFZ-aware routing, a priority failsafe state
+      machine, and a voice/text agent behind one deterministic safety gate —
+      evaluated in a pre-registered storm study. Protocol skeleton:
+      [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md). Built from public
+      documentation only; no FlytBase code, APIs, or affiliation is claimed,
+      and every FlytBase-derived constant stays labelled unverified until
+      checked against the docs.
 
 ## Install (development)
 

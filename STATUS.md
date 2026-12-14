@@ -16,6 +16,9 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
+| v1.5 Ops | **In progress** on branch `feature/v1.5-ops`; Phase 0 (docs) complete 2026-12-14, no code yet; see `docs/v1.5-ops-protocol.md` |
+| v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
+| Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
 | v1.2 protocol | `docs/v1.2-protocol.md`, frozen; **no amendment made** |
@@ -39,6 +42,20 @@ rule frozen before the re-run; (3) a calm-wind gate for the A3 regression;
 (4) a full dev re-run on 1–5 reported as a second attempt with the original
 failure retained; (5) only then, if authorised, seeds 2001–2020 exactly once,
 with no tuning on them.
+
+## v1.5 Ops, Phase 0 (2026-12-14)
+
+Maintainer decision dated 2026-12-14: the dock-operations layer is v1.5
+(ROADMAP renumbered accordingly; v1.3/v1.4 deferred, PX4 SITL → v1.6).
+Phase 0 committed the protocol skeleton (`docs/v1.5-ops-protocol.md`,
+unfrozen) and roadmap/status renumbering. No code, no core change, no seed
+used. Recorded deviations from the source build plan: the core battery model
+is the single SOC source (no invented rotor disk area, no second power
+model); Phase 2 ships the rule-based intent parser and voice first, with
+the serverless LLM proxy deferred; the storm gust is a ramped mean wind
+implemented in the ops adapter. The protocol's §8.1 proposals (profile
+naming, crash definition, wind direction) freeze in a later commit before
+any calibration run.
 
 ## Outstanding
 

@@ -39,10 +39,30 @@ held-out block remains unused.
 - No Python runtime, no new dependency, no engine replacement.
 - No rule or threshold was changed to make a failing cell pass.
 
-## Next
+## Next: v1.5 Ops (in progress)
 
-The idle-machine wall times and the frozen hash table are complete, and v1.2.0
-is tagged. The open item is the maintainer decision on "attempt 2" (below).
+**Maintainer decision, dated 2026-12-14:** the dock-operations layer
+("Ops") is **v1.5**. This supersedes the ordering in the earlier ladder
+below: v1.3 (motor/battery fidelity) and v1.4 (MPC/LQR/RL) are **deferred,
+not cancelled**, PX4/ArduPilot SITL moves to v1.6, multi-drone to v1.7, and
+v2.0 is unchanged.
+
+Phase 0 is complete: the pre-registered protocol skeleton is committed at
+`docs/v1.5-ops-protocol.md` (not yet frozen — it freezes before the
+calibration sweep, per its §8.1). Ground rules: `src/core/` untouched, all
+FlytBase-derived constants stay labelled `DESIGN-CHOICE` until verified
+against public docs (protocol §10), and no affiliation is claimed.
+
+| Phase | Deliverable |
+|---|---|
+| 1. Engine | zones, router, battery wiring, failsafe FSM, dock lock, deterministic runtime tick |
+| 2. Gate + agent | single safety gate, tool schema, presets, rule-based intent parser, voice input (LLM proxy deferred) |
+| 3. Storm + visuals | pre-registered 20-seed storm study on seeds 3001–3020, audit/replay, `/ops` UI |
+| 4. Outreach | README rewrite, demo GIF, maintainer message |
+
+Seeds 3001–3020 are reserved for the v1.5 held-out storm study. They are
+distinct from 2001–2020, which remain reserved and unused for a possible
+TDOB attempt 2 (below).
 
 ## Attempt 2 (idea only, not authorised)
 
@@ -61,10 +81,12 @@ Prerequisites, in order, before any new run:
 
 ## Later (not committed)
 
-- v1.3: motor/battery fidelity and real-world calibration from measured data.
-- v1.4: MPC/LQR/adaptive/RL; RL requires disjoint training/evaluation seeds.
-- v1.5: PX4/ArduPilot SITL + HITL with a pinned interface contract.
-- v1.6: multi-drone formation/swarm/collision.
+- v1.3: motor/battery fidelity and real-world calibration from measured data
+  (deferred behind v1.5 Ops; no release slot committed).
+- v1.4: MPC/LQR/adaptive/RL; RL requires disjoint training/evaluation seeds
+  (deferred behind v1.5 Ops; no release slot committed).
+- v1.6: PX4/ArduPilot SITL + HITL with a pinned interface contract.
+- v1.7: multi-drone formation/swarm/collision.
 - v2.0: formal public benchmark programme.
 
 The detailed, dependency-ordered ladder is kept in the maintainer's plan files;
