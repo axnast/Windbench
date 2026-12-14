@@ -68,7 +68,7 @@ TDOB attempt 2 (below).
 and live on Pages:** README Ops section (GIFs, headline null-result table,
 Mermaid architecture, limitations), demo GIFs recorded (`docs/demo.gif`,
 `docs/gifs/`), outreach message drafted
-(`docs/v1.5-outreach-message.md`). Remaining before release: maintainer
+(draft kept maintainer-local, not tracked). Remaining before release: maintainer
 sends the message, human voice-in-Chrome sign-off, tag v1.5.0.
 
 ## Attempt 2 (idea only, not authorised)

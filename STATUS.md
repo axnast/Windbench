@@ -115,7 +115,7 @@ Fast suite: 79 files, 662 passed / 1 skipped.
 Outreach docs complete: README Ops section (pitch, demo GIF, headline
 null-result table with intervals, Mermaid architecture, how-to-run,
 determinism/replay, limitations, protocol/results links), GIFs recorded,
-outreach message drafted at `docs/v1.5-outreach-message.md`. Merged to
+outreach message drafted (kept maintainer-local, not tracked). Merged to
 `main` via PR #1 and live on Pages (capital `/Windbench/` — lowercase 404s;
 links fixed in `6af2f7d`). Post-merge fixes: shape/standoff aliases,
 dock-reset, gate demo-multiplier, mic-permission request, in-scene labels,

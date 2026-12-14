@@ -7,41 +7,15 @@ Windbench: a deterministic test bench for multirotor flight control in wind: sim
 *Why the name:* it is a bench for testing flight controllers against wind.
 Formerly **multirotor-sim**.
 
-> **Status:** v1.2.1 = Dryden turbulence + translational disturbance observer
-> (TDOB), both opt-in and default off. TDOB was evaluated on dev seeds 1–5,
-> **failed its pre-registered M4 gate and was not adopted**; M5 (INDI) is
-> skipped. No held-out seed was used. v1.2.1 is a patch over the v1.2.0 evidence
-> (see [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md),
-> [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
-> [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
+**▶ [Live 3D Viewer](https://axnast.github.io/Windbench/) · [Live Ops Sandbox](https://axnast.github.io/Windbench/ops.html)**
 
-> **v1.5 Ops (merged to `main`; latest release remains v1.2.1 pending the
-> v1.5.0 tag):** Phases 1–4 are complete — engine, safety gate + voice/text agent,
-> a pre-registered held-out storm study (seeds 3001–3020, run once: **null
-> primary result**, neither profile achieved a precision dock landing at the
-> calibrated 9 m/s gust), audit/replay, and an animated `/ops` page. See
-> [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md).
+![Windbench Ops: alarm dispatch routing around the Substation NFZ, an unsafe voice command blocked by the gate (both codes shown), and the storm preset's HIGH_WIND RTH](docs/demo.gif)
 
-> **v1.1:** opt-in raw sensors with complementary/ES-EKF estimation, a faster
-> hash-identical core loop, shareable URLs, a 50 Hz spectrum panel and Gamepad
-> RC input. Sensing stays Off by default; the v1.0 evidence is unchanged. See
-> [docs/estimation.md](docs/estimation.md), [docs/viewer.md](docs/viewer.md) and
-> [docs/perf.md](docs/perf.md).
-
-> **Estimator limitation:** with the v1.0 tuned gains, estimated-state feedback
-> degrades light-wind tracking by 1.79× (complementary) and 1.60× (ES-EKF)
-> versus truth feedback, failing the 1.5× rule in that cell (Amendment A; the
-> truth baseline is only 0.12 m). All other tuned cells and all default-gain
-> cells pass. Thresholds were set after dev-seed results were seen; seeds
-> 2001–2020 remain unused.
-
-> **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
-> M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
-> The core is pure, deterministic TypeScript. `npm test` runs the fast suite
-> and CI owns `npm run test:slow`. The held-out benchmark is **one-shot**,
-> guarded by both `out/benchmark.lock` and the tracked
-> `docs/results/benchmark-heldout.lock.json`; see [Results](#results-m6) and
-> [docs/tuning.md](docs/tuning.md).
+| Highlights |
+|---|
+| **Deterministic 6-DOF core** — pure TypeScript rigid-body + multirotor dynamics, seeded wind/battery/sensor disturbances, bit-identical replays |
+| **Ops safety sandbox** — NFZ-aware routing, 8-event failsafe FSM, and a voice/text agent behind one safety gate (34 adversarial gate cases) |
+| **Honest held-out evidence** — pre-registered one-shot protocols; storm study with 0 NFZ/geofence breaches and bit-identical audit replay |
 
 ## Goals
 
@@ -65,7 +39,7 @@ Formerly **multirotor-sim**.
 - [x] **M7 — Documentation and usability:** architecture map, frozen evidence,
       reproduction guide, airframe JSON with simulate/tune CLI; **no second
       tuning attempt** was run
-- [ ] **Polish:** add `docs/demo.gif` (maintainer-supplied asset)
+- [x] **Polish:** `docs/demo.gif` added (Ops demo capture)
 - [x] **v1.1 — Foundation:** hash-identical hot-loop speed-up, raw sensors +
       complementary/ES-EKF estimation, shareable URLs, frequency plots, Gamepad
       input, calibration dataset schema
@@ -76,7 +50,7 @@ Formerly **multirotor-sim**.
       data exists, or shipped only as clearly labelled placeholder-only opt-in
       layers. **Outcome: Dryden turbulence shipped; TDOB evaluated and not adopted after
 the M4 gate failed on dev seeds; M5 skipped.**
-- [ ] **v1.5 — Ops (Phases 1–4 complete on branch; release pending):** a
+- [ ] **v1.5 — Ops (merged to `main` via PR #1; v1.5.0 tag pending):** a
       dock-operations layer over the unchanged core — airspace zones,
       NFZ-aware routing, a priority failsafe state machine, and a voice/text
       agent behind one deterministic safety gate — evaluated in a
@@ -424,6 +398,45 @@ dist/                 built static viewer (gitignored)
 - Work on a branch per feature: `git checkout -b feature/<name>`
 - Small commits with Conventional Commit messages (`feat(core): rigid body dynamics`)
 - Open a pull request into `main`; CI runs typecheck and tests
+
+
+## Version History & Known Limitations
+
+> **Status:** v1.2.1 = Dryden turbulence + translational disturbance observer
+> (TDOB), both opt-in and default off. TDOB was evaluated on dev seeds 1–5,
+> **failed its pre-registered M4 gate and was not adopted**; M5 (INDI) is
+> skipped. No held-out seed was used. v1.2.1 is a patch over the v1.2.0 evidence
+> (see [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md),
+> [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
+> [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
+
+> **v1.5 Ops (merged to `main`; latest release remains v1.2.1 pending the
+> v1.5.0 tag):** Phases 1–4 are complete — engine, safety gate + voice/text agent,
+> a pre-registered held-out storm study (seeds 3001–3020, run once: **null
+> primary result**, neither profile achieved a precision dock landing at the
+> calibrated 9 m/s gust), audit/replay, and an animated `/ops` page. See
+> [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md).
+
+> **v1.1:** opt-in raw sensors with complementary/ES-EKF estimation, a faster
+> hash-identical core loop, shareable URLs, a 50 Hz spectrum panel and Gamepad
+> RC input. Sensing stays Off by default; the v1.0 evidence is unchanged. See
+> [docs/estimation.md](docs/estimation.md), [docs/viewer.md](docs/viewer.md) and
+> [docs/perf.md](docs/perf.md).
+
+> **Estimator limitation:** with the v1.0 tuned gains, estimated-state feedback
+> degrades light-wind tracking by 1.79× (complementary) and 1.60× (ES-EKF)
+> versus truth feedback, failing the 1.5× rule in that cell (Amendment A; the
+> truth baseline is only 0.12 m). All other tuned cells and all default-gain
+> cells pass. Thresholds were set after dev-seed results were seen; seeds
+> 2001–2020 remain unused.
+
+> **Status:** Milestone 6 (autotuner and held-out benchmark) is complete; the
+> M7 polish work (architecture, reproduction evidence, airframe JSON) is done.
+> The core is pure, deterministic TypeScript. `npm test` runs the fast suite
+> and CI owns `npm run test:slow`. The held-out benchmark is **one-shot**,
+> guarded by both `out/benchmark.lock` and the tracked
+> `docs/results/benchmark-heldout.lock.json`; see [Results](#results-m6) and
+> [docs/tuning.md](docs/tuning.md).
 
 ## Limitations and what I would do next
 

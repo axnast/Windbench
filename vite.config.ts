@@ -15,6 +15,9 @@ export default defineConfig({
       input: {
         main: "index.html",
         ops: "ops.html",
+        // Directory entry so /ops/ (and extensionless /ops) resolve on
+        // GitHub Pages, not only /ops.html.
+        opsDir: "ops/index.html",
       },
     },
   },
