@@ -38,13 +38,23 @@ const app = document.getElementById("app");
 if (app === null) throw new Error("missing #app element");
 
 app.innerHTML = `
+  <style>
+    body { background: #0b0f14; color: #e6edf3; margin: 0; }
+    button { background: #1a2432; color: #e6edf3; border: 1px solid #33445a; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+    button:hover { background: #243349; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    input[type="text"], select { background: #0f1620; color: #e6edf3; border: 1px solid #33445a; border-radius: 6px; padding: 6px 8px; font: inherit; }
+    pre { background: #0a0e13; border: 1px solid #26313f; color: #c9d4e3; border-radius: 6px; }
+    #hud span { border: 1px solid #2d3a47; background: #161d26; border-radius: 6px; padding: 0.2rem 0.5rem; }
+    a { color: #6ec3ff; }
+  </style>
   <main style="font-family: system-ui, sans-serif; max-width: 1100px; margin: 1rem auto; padding: 0 1rem;">
     <h1>Windbench Ops</h1>
     <p>Deterministic dock operations behind one safety gate. ACCEL ${DEMO_MULTIPLIER}x means the battery
        drains ${DEMO_MULTIPLIER}x faster than real time (demo scaling, always labelled). Built from public
        documentation only — not affiliated with FlytBase.</p>
     <div id="hud" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin:0.5rem 0;"></div>
-    <div id="scene" style="width:100%; height:480px; border:1px solid #555;"></div>
+    <div id="scene" style="width:100%; height:480px; border:1px solid #26313f; border-radius: 8px; overflow: hidden;"></div>
     <div style="display:flex; gap:0.5rem; margin:0.75rem 0;">
       <button id="mic" type="button">🎤 Push-to-talk</button>
       <input id="utterance" type="text" placeholder="e.g. fly to the tank farm" style="flex:1;" />
@@ -54,7 +64,7 @@ app.innerHTML = `
       </label>
       <button id="reset" type="button">Reset (seed 1)</button>
     </div>
-    <div id="interim" style="min-height:1.2em; color:#555;"></div>
+    <div id="interim" style="min-height:1.2em; color:#8b98a5;"></div>
     <h2>Presets</h2>
     <div id="presets" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
     <h2>Fault toggles</h2>
@@ -110,7 +120,7 @@ function drainRuntimeLog(): void {
 function refreshHud(): void {
   const t = runtime.telemetryReport();
   const chip = (label: string, value: string) =>
-    `<span style="border:1px solid #888; padding:0.2rem 0.5rem;">${label}: <b>${value}</b></span>`;
+    `<span>${label}: <b>${value}</b></span>`;
   hudEl.innerHTML = [
     chip("state", t.flightState),
     chip("failsafe", t.activeFailsafe ?? "none"),

@@ -30,6 +30,34 @@ function polygonFanGeometry(points: readonly Vec3[]): THREE.BufferGeometry {
   return geo;
 }
 
+/** Canvas text sprite labelling a scene feature (always faces camera). */
+function makeLabel(text: string): THREE.Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "rgba(8, 12, 16, 0.78)";
+  ctx.beginPath();
+  ctx.roundRect(6, 22, 500, 84, 20);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 44px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 256, 66);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }),
+  );
+  sprite.scale.set(32, 8, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 function lineLoop(points: readonly Vec3[], color: number): THREE.Line {
   const geo = new THREE.BufferGeometry().setFromPoints(points.map(toThree));
   return new THREE.LineLoop(geo, new THREE.LineBasicMaterial({ color }));
@@ -82,6 +110,12 @@ export class OpsScene {
     if (site.geofence !== null && site.geofence.shape.kind === "polygon") {
       const pts = site.geofence.shape.vertices.map((v) => ({ x: v.x, y: v.y, z: 0.3 }));
       this.scene.add(lineLoop(pts, 0x3ddc68));
+      const maxY = Math.max(...site.geofence.shape.vertices.map((v) => v.y));
+      const topEdge = site.geofence.shape.vertices.filter((v) => v.y === maxY);
+      const midX = topEdge.reduce((s, v) => s + v.x, 0) / topEdge.length;
+      const fenceLabel = makeLabel("North fence");
+      fenceLabel.position.copy(toThree({ x: midX, y: maxY, z: 5 }));
+      this.scene.add(fenceLabel);
       // Fence posts at corners.
       const postGeo = new THREE.CylinderGeometry(0.3, 0.3, 3, 6);
       const postMat = new THREE.MeshBasicMaterial({ color: 0x3ddc68 });
@@ -95,6 +129,16 @@ export class OpsScene {
     // NFZs.
     for (const zone of site.nfzs) {
       const group = new THREE.Group();
+      const label = makeLabel(zone.name);
+      if (zone.shape.kind === "circle") {
+        label.position.copy(toThree({ x: zone.shape.center.x, y: zone.shape.center.y, z: 17 }));
+      } else {
+        const vs = zone.shape.vertices;
+        const cx = vs.reduce((s, v) => s + v.x, 0) / vs.length;
+        const cy = vs.reduce((s, v) => s + v.y, 0) / vs.length;
+        label.position.copy(toThree({ x: cx, y: cy, z: 17 }));
+      }
+      group.add(label);
       if (zone.shape.kind === "polygon") {
         const pts = zone.shape.vertices.map((v) => ({ x: v.x, y: v.y, z: 0.15 }));
         const mesh = new THREE.Mesh(
@@ -164,6 +208,9 @@ export class OpsScene {
     );
     pad.position.copy(dockPos).y = 0.2;
     this.scene.add(pad);
+    const dockLabel = makeLabel("Dock");
+    dockLabel.position.copy(toThree({ x: site.dockPosition.x, y: site.dockPosition.y, z: 8 }));
+    this.scene.add(dockLabel);
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x5a6672, transparent: true, opacity: 0.85 });
     for (const side of [-1, 1]) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 4.6), doorMat);
@@ -182,6 +229,9 @@ export class OpsScene {
     const spPos = toThree({ x: site.safeLandingPoint.x, y: site.safeLandingPoint.y, z: 0.1 });
     sp.position.copy(spPos);
     this.scene.add(sp);
+    const spLabel = makeLabel("Safe landing point");
+    spLabel.position.copy(toThree({ x: site.safeLandingPoint.x, y: site.safeLandingPoint.y, z: 7 }));
+    this.scene.add(spLabel);
 
     // Drone: body + 4 rotor discs (visual only).
     const body = new THREE.Mesh(
