@@ -132,7 +132,7 @@ to `main`.
 
 ## 3D viewer
 
-[Live demo](https://axnast.github.io/windbench/) · [viewer notes](docs/viewer.md)
+[Live demo](https://axnast.github.io/Windbench/) · [viewer notes](docs/viewer.md)
 
 
 The viewer runs the same core simulator and cascaded controller at a fixed

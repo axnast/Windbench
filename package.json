@@ -12,7 +12,7 @@
   "bugs": {
     "url": "https://github.com/axnast/Windbench/issues"
   },
-  "homepage": "https://axnast.github.io/windbench/",
+  "homepage": "https://axnast.github.io/Windbench/",
   "engines": {
     "node": ">=20.19"
   },
