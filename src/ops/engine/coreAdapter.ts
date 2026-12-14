@@ -40,6 +40,8 @@ export interface WindbenchStepSnapshot {
   readonly velocityEnu: Vec3;
   /** [roll, pitch, yaw] rad, Z-Y-X. */
   readonly eulerRad: Vec3;
+  /** Core quaternion [w, x, y, z] (visualisation attitude). */
+  readonly orientationQuat: readonly [number, number, number, number];
   readonly motorThrustsN: readonly number[];
   /** % of rotors commanded at their speed ceiling on the last step. */
   readonly motorSaturationPct: number;
@@ -354,6 +356,7 @@ export class CoreAdapter implements WindbenchCoreAdapter {
       positionEnu: toOps(body.position),
       velocityEnu: toOps(body.velocity),
       eulerRad: toOps(euler),
+      orientationQuat: body.orientation,
       motorThrustsN: this.lastThrustsN,
       motorSaturationPct: this.lastSaturationPct,
       windVectorEnu: this.lastWind,
