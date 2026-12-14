@@ -23,6 +23,7 @@ import { routeNfz } from "./nfzRouter";
 import { distToZone } from "./geometry";
 import { enforcedZones } from "../types/airspace";
 import { evaluateDockPlacement, zoneFeedMissing } from "./zones";
+import { FNV_OFFSET_BASIS, fnv1a64 } from "./auditLog";
 
 export type FlightState =
   | "DOCKED"
@@ -94,6 +95,8 @@ export class OpsRuntime {
   private lastActiveEvent: string | null = null;
   private events: RuntimeEvent[] = [];
   private peakErrorM = 0;
+  private submitted: { readonly tSim: number; readonly source: CommandSource; readonly command: OpsCommand }[] = [];
+  private hashState: bigint = FNV_OFFSET_BASIS;
 
   constructor(site: SiteAirspaceConfig = defaultSiteAirspace(), options: OpsRuntimeOptions = {}) {
     this.site = site;
@@ -148,7 +151,9 @@ export class OpsRuntime {
     });
     this.logEvent(snap.simTimeSec, `GATE_${decision.code}`);
     if (decision.allowed) {
-      this.queue.push(decision.sanitized ?? command);
+      const accepted = decision.sanitized ?? command;
+      this.queue.push(accepted);
+      this.submitted.push({ tSim: snap.simTimeSec, source, command: accepted });
     }
     return decision;
   }
@@ -187,7 +192,24 @@ export class OpsRuntime {
     this.lastActiveEvent = null;
     this.events = [];
     this.peakErrorM = 0;
+    this.submitted = [];
+    this.hashState = FNV_OFFSET_BASIS;
     this.snapshot = this.adapter.currentSnapshot();
+  }
+
+  /** Approved commands with submission sim-times (audit/replay, §6). */
+  get commandLog(): readonly { readonly tSim: number; readonly source: CommandSource; readonly command: OpsCommand }[] {
+    return this.submitted;
+  }
+
+  /** FNV-1a hash over quantized state sampled every 10th step (hex). */
+  get sampledStateHash(): string {
+    return this.hashState.toString(16).padStart(16, "0");
+  }
+
+  /** Remaining planned route points (for visualisation). */
+  get routePoints(): readonly Vec3[] {
+    return this.routeQueue;
   }
 
   /** Telemetry report for the agent surface (protocol §5.3). */
@@ -282,6 +304,16 @@ export class OpsRuntime {
     this.snapshot = this.adapter.step();
     if (this.snapshot.positionErrorM > this.peakErrorM) {
       this.peakErrorM = this.snapshot.positionErrorM;
+    }
+    const stepCount = Math.round(this.snapshot.simTimeSec / dt);
+    if (stepCount % 10 === 0) {
+      const s = this.snapshot;
+      this.hashState = fnv1a64(
+        `${s.positionEnu.x.toFixed(6)},${s.positionEnu.y.toFixed(6)},${s.positionEnu.z.toFixed(6)},` +
+          `${s.velocityEnu.x.toFixed(6)},${s.velocityEnu.y.toFixed(6)},${s.velocityEnu.z.toFixed(6)},` +
+          `${s.socPct.toFixed(6)}|${this.flightState};`,
+        this.hashState,
+      );
     }
     return this.snapshot;
   }
