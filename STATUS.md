@@ -16,7 +16,7 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **In progress** on branch `feature/v1.5-ops`; Phase 0 (docs) complete 2026-12-14, no code yet; see `docs/v1.5-ops-protocol.md` |
+| v1.5 Ops | **Phase 1 (engine) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phases 2–4 pending; see `docs/v1.5-ops-protocol.md` |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
 | Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
@@ -56,6 +56,25 @@ the serverless LLM proxy deferred; the storm gust is a ramped mean wind
 implemented in the ops adapter. The protocol's §8.1 proposals (profile
 naming, crash definition, wind direction) freeze in a later commit before
 any calibration run.
+
+## v1.5 Ops, Phase 1 (2026-12-14)
+
+Engine landed in `src/ops/` (pure, DOM-free; `src/core/` untouched — empty
+diff): types + default site, geo-projection, geometry, NFZ router, core
+adapter over `simulateStep` (guidance/battery/wind-override shims in ops),
+failsafe FSM, dock controller, deterministic `OpsRuntime` tick with runtime
+zone enforcement. Phase 1 exit criteria met: engine unit tests and the slow
+determinism test green (same seed → identical storm hash, different seed →
+diverges), and the headless storm smoke (`npm run ops:smoke`) completes the
+full HIGH_WIND → RTH → precision-landing-timeout → RTSL → safe-point story
+at a placeholder gust of 13.5 m/s for the default profile. Tuned at the
+same placeholder gust also times out on seed 1 — whether preset 4's clean
+dock landing occurs is for the Phase 3 calibration to decide, not assumed.
+Pre-freeze amendment recorded in the protocol §4.7/Amendments (arrival
+radius 3.0 m; search clock altitude-gated). Fast suite: 74 files,
+599 passed / 1 skipped (76 s, machine under load; one pre-existing OU-wind
+statistic test timed out under contention in a first run and passed alone
+in 6.9 s and in the rerun).
 
 ## Outstanding
 
