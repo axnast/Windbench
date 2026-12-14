@@ -46,7 +46,9 @@
     "tune:baselines": "tsx scripts/scoreBaselines.ts",
     "tune:robustness": "tsx scripts/robustness.ts",
     "tune:ablation": "tsx scripts/ablation.ts",
-    "ops:smoke": "tsx scripts/opsStormSmoke.ts"
+    "ops:smoke": "tsx scripts/opsStormSmoke.ts",
+    "storm:calibrate": "tsx scripts/stormCalibrate.ts",
+    "storm:study": "tsx scripts/stormStudy.ts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
