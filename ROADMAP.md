@@ -47,9 +47,9 @@ below: v1.3 (motor/battery fidelity) and v1.4 (MPC/LQR/RL) are **deferred,
 not cancelled**, PX4/ArduPilot SITL moves to v1.6, multi-drone to v1.7, and
 v2.0 is unchanged.
 
-Phase 0 is complete: the pre-registered protocol skeleton is committed at
-`docs/v1.5-ops-protocol.md` (not yet frozen — it freezes before the
-calibration sweep, per its §8.1). Ground rules: `src/core/` untouched, all
+Phase 0 is complete: the pre-registered protocol is committed at
+`docs/v1.5-ops-protocol.md` (frozen 2026-12-14 before calibration; G\* = 9 m/s;
+held-out results in `docs/v1.5-storm-results.md`). Ground rules: `src/core/` untouched, all
 FlytBase-derived constants stay labelled `DESIGN-CHOICE` until verified
 against public docs (protocol §10), and no affiliation is claimed.
 
@@ -64,12 +64,12 @@ Seeds 3001–3020 are reserved for the v1.5 held-out storm study. They are
 distinct from 2001–2020, which remain reserved and unused for a possible
 TDOB attempt 2 (below).
 
-**Phase 4 (outreach docs) complete 2026-12-14 on the branch:** README Ops
-section (GIF, headline null-result table, Mermaid architecture,
-limitations), demo GIF recorded (`docs/demo.gif`), outreach message
-drafted (`docs/v1.5-outreach-message.md`). Remaining before release:
-merge to `main` (Pages), maintainer sends the message, human voice-in-Chrome
-sign-off.
+**Phase 4 (outreach docs) complete 2026-12-14; merged to `main` (PR #1)
+and live on Pages:** README Ops section (GIFs, headline null-result table,
+Mermaid architecture, limitations), demo GIFs recorded (`docs/demo.gif`,
+`docs/gifs/`), outreach message drafted
+(`docs/v1.5-outreach-message.md`). Remaining before release: maintainer
+sends the message, human voice-in-Chrome sign-off, tag v1.5.0.
 
 ## Attempt 2 (idea only, not authorised)
 

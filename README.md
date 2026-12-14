@@ -15,8 +15,8 @@ Formerly **multirotor-sim**.
 > [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
 > [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
 
-> **v1.5 Ops (in development on `feature/v1.5-ops`; latest release remains
-> v1.2.1):** Phases 1–3 are complete — engine, safety gate + voice/text agent,
+> **v1.5 Ops (merged to `main`; latest release remains v1.2.1 pending the
+> v1.5.0 tag):** Phases 1–4 are complete — engine, safety gate + voice/text agent,
 > a pre-registered held-out storm study (seeds 3001–3020, run once: **null
 > primary result**, neither profile achieved a precision dock landing at the
 > calibrated 9 m/s gust), audit/replay, and an animated `/ops` page. See
@@ -157,7 +157,7 @@ reaction-curve PI (rate only) or the committed autotuned gains straight from
 variants that hard-fail are not offered. See [docs/viewer.md](docs/viewer.md)
 for the runner, coordinate mapping and deployment details.
 
-## Windbench Ops (v1.5, in development)
+## Windbench Ops (v1.5)
 
 A dock-operations layer over the unchanged core: airspace zones with
 NFZ-aware return routing, a priority failsafe state machine, precision
@@ -172,10 +172,14 @@ until checked against the docs ([protocol §10](docs/v1.5-ops-protocol.md)).
 ![Windbench Ops: alarm dispatch routing around the Substation NFZ, an unsafe voice command blocked by the gate (both codes shown), and the storm preset's HIGH_WIND RTH](docs/demo.gif)
 
 Per-preset GIFs (rendered from deterministic sim traces, time-compressed):
-[alarm dispatch](docs/gifs/alarm-dispatch.gif) ·
-[unsafe voice blocked](docs/gifs/unsafe-voice.gif) ·
-[storm — stock](docs/gifs/storm-stock.gif) ·
-[storm — tuned](docs/gifs/storm-tuned.gif)
+
+| Alarm dispatch | Unsafe voice blocked |
+|---|---|
+| ![Alarm dispatch: route around the Substation NFZ to hover at (85, 60)](docs/gifs/alarm-dispatch.gif) | ![Unsafe voice command blocked by the gate](docs/gifs/unsafe-voice.gif) |
+
+| Storm — stock gains | Storm — tuned gains |
+|---|---|
+| ![Storm preset with stock gains: HIGH_WIND RTH, precision-landing timeout, RTSL to safe point](docs/gifs/storm-stock.gif) | ![Same storm with tuned gains: same RTSL fallback outcome](docs/gifs/storm-tuned.gif) |
 
 ### Headline result (pre-registered, held-out)
 

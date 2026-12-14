@@ -11,13 +11,13 @@
 | v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
-| Fast suite | 64 files, 526 passed / 1 skipped. The last recorded idle wall time was 41.59 s at 491 tests (v1.2 M4); re-measure before claiming the 45 s budget. |
+| Fast suite | 79 files, 668 passed / 1 skipped (2026-12-14, 81 s under load). Historical v1.2 M4 idle record: 41.59 s at 491 tests. |
 | Slow suite | 6 files, 17 passed; last recorded 91.31 s idle (v1.2 M4) |
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **Phases 1–4 complete on branch** `feature/v1.5-ops` (2026-12-14); release pending merge to `main`; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
-| v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
+| v1.5 Ops | **Phases 1–4 complete and merged to `main`** (PR #1, 2026-12-14; live on Pages); v1.5.0 tag pending; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
+| v1.5 protocol | `docs/v1.5-ops-protocol.md`, **frozen 2026-12-14** before calibration (one dated amendment: mission budget 180 s) |
 | Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
@@ -114,11 +114,14 @@ Fast suite: 79 files, 662 passed / 1 skipped.
 
 Outreach docs complete: README Ops section (pitch, demo GIF, headline
 null-result table with intervals, Mermaid architecture, how-to-run,
-determinism/replay, limitations, protocol/results links), GIF recorded
-from the real `/ops` page, outreach message drafted at
-`docs/v1.5-outreach-message.md`. Not done by the agent: merging to `main`
-(Pages publish), sending the message, human voice-in-Chrome sign-off.
-Latest release remains v1.2.1 until the maintainer tags v1.5.
+determinism/replay, limitations, protocol/results links), GIFs recorded,
+outreach message drafted at `docs/v1.5-outreach-message.md`. Merged to
+`main` via PR #1 and live on Pages (capital `/Windbench/` — lowercase 404s;
+links fixed in `6af2f7d`). Post-merge fixes: shape/standoff aliases,
+dock-reset, gate demo-multiplier, mic-permission request, in-scene labels,
+dark theme, generated preset GIFs. Not done by the agent: sending the
+message, human voice-in-Chrome sign-off. Latest release remains v1.2.1
+until the maintainer tags v1.5.
 
 ## Outstanding
 
