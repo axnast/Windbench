@@ -171,6 +171,27 @@ describe("intentParser", () => {
     }
   });
 
+  it("shape aliases resolve the way a person describes the scene", () => {
+    const circle = parseIntent("fly to circle", { registry, currentPosition });
+    expect(circle.kind).toBe("command");
+    if (circle.kind === "command" && circle.command.kind === "goto") {
+      expect(circle.command.target.x).toBe(-40);
+      expect(circle.command.target.y).toBe(70);
+    }
+    const box = parseIntent("go to the red box", { registry, currentPosition });
+    expect(box.kind).toBe("command");
+    if (box.kind === "command" && box.command.kind === "goto") {
+      expect(box.command.target.x).toBe(60);
+      expect(box.command.target.y).toBe(40);
+    }
+    const pad = parseIntent("fly to the amber pad", { registry, currentPosition });
+    expect(pad.kind).toBe("command");
+    if (pad.kind === "command" && pad.command.kind === "goto") {
+      expect(pad.command.target.x).toBe(-30);
+      expect(pad.command.target.y).toBe(-25);
+    }
+  });
+
   it("converts feet to metres", () => {
     const r = parseIntent("climb to 400 feet", { registry, currentPosition });
     expect(r.kind).toBe("command");

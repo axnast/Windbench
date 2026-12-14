@@ -27,22 +27,28 @@ export function buildSiteRegistry(site: SiteAirspaceConfig): readonly SitePlace[
     {
       id: "dock",
       label: "dock",
-      aliases: ["dock", "home pad", "landing pad"],
+      aliases: ["dock", "home pad", "landing pad", "launch pad", "home base", "base"],
       point: { x: site.dockPosition.x, y: site.dockPosition.y, z: taskZ },
     },
     {
       id: "safe-landing-point",
       label: "safe landing point",
-      aliases: ["safe landing point", "safe point", "slp"],
+      aliases: ["safe landing point", "safe point", "slp", "amber pad", "yellow pad", "orange pad"],
       point: { x: site.safeLandingPoint.x, y: site.safeLandingPoint.y, z: taskZ },
     },
   ];
   for (const zone of site.nfzs) {
+    // Shape-named aliases so natural phrasings ("fly to circle") resolve to
+    // the zone a person sees in the scene.
+    const shapeAliases =
+      zone.shape.kind === "circle"
+        ? ["circle", "the circle", "red circle", "tank", "the tank"]
+        : ["rectangle", "the rectangle", "red box", "red rectangle", "box", "restricted area"];
     if (zone.shape.kind === "circle") {
       places.push({
         id: zone.id,
         label: zone.name,
-        aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`],
+        aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`, ...shapeAliases],
         point: { x: zone.shape.center.x, y: zone.shape.center.y, z: taskZ },
       });
     } else {
@@ -52,7 +58,7 @@ export function buildSiteRegistry(site: SiteAirspaceConfig): readonly SitePlace[
       places.push({
         id: zone.id,
         label: zone.name,
-        aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`, "restricted area"],
+        aliases: [zone.name.toLowerCase(), `${zone.name.toLowerCase()} nfz`, ...shapeAliases],
         point: { x: cx, y: cy, z: taskZ },
       });
     }
@@ -66,7 +72,7 @@ export function buildSiteRegistry(site: SiteAirspaceConfig): readonly SitePlace[
     places.push({
       id: "north-fence",
       label: "north fence",
-      aliases: ["north fence", "fence north", "north perimeter"],
+      aliases: ["north fence", "fence north", "north perimeter", "top fence", "far fence"],
       point: { x: midX, y: maxY, z: taskZ },
     });
   }
