@@ -563,7 +563,7 @@ export class OpsRuntime {
       snap.positionEnu.y - final.y,
       snap.positionEnu.z - final.z,
     );
-    if (this.afterRoute === "HOVER" && err > 2.5) {
+    if (this.afterRoute === "HOVER" && err > 1.0) {
       // Not actually there (wind); re-command the final point.
       this.routeQueue = [final];
       this.commandGuidance(final, this.routeSpeedMs);
