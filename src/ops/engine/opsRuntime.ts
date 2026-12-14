@@ -93,6 +93,7 @@ export class OpsRuntime {
   };
   private lastActiveEvent: string | null = null;
   private events: RuntimeEvent[] = [];
+  private peakErrorM = 0;
 
   constructor(site: SiteAirspaceConfig = defaultSiteAirspace(), options: OpsRuntimeOptions = {}) {
     this.site = site;
@@ -185,7 +186,35 @@ export class OpsRuntime {
     this.commandedTarget = null;
     this.lastActiveEvent = null;
     this.events = [];
+    this.peakErrorM = 0;
     this.snapshot = this.adapter.currentSnapshot();
+  }
+
+  /** Telemetry report for the agent surface (protocol §5.3). */
+  telemetryReport(): {
+    readonly positionErrorM: number;
+    readonly peakOvershootM: number;
+    readonly socPct: number;
+    readonly motorSaturationPct: number;
+    readonly activeFailsafe: string | null;
+    readonly nearestNfzDistM: number;
+    readonly flightState: FlightState;
+    readonly controllerProfile: ControllerProfileId;
+  } {
+    const { nfzs } = enforcedZones(this.site);
+    const p = { x: this.snapshot.positionEnu.x, y: this.snapshot.positionEnu.y };
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const z of nfzs) nearest = Math.min(nearest, distToZone(p, z));
+    return {
+      positionErrorM: this.snapshot.positionErrorM,
+      peakOvershootM: this.peakErrorM,
+      socPct: this.snapshot.socPct,
+      motorSaturationPct: this.snapshot.motorSaturationPct,
+      activeFailsafe: this.fsm.activeFailsafe?.event ?? null,
+      nearestNfzDistM: Number.isFinite(nearest) ? nearest : 0,
+      flightState: this.flightState,
+      controllerProfile: this.adapter.controllerProfile,
+    };
   }
 
   /** Run `count` ticks; returns the final snapshot. */
@@ -251,6 +280,9 @@ export class OpsRuntime {
 
     // (9) One core step; (10) audit events already appended above.
     this.snapshot = this.adapter.step();
+    if (this.snapshot.positionErrorM > this.peakErrorM) {
+      this.peakErrorM = this.snapshot.positionErrorM;
+    }
     return this.snapshot;
   }
 

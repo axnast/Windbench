@@ -9,7 +9,7 @@ export interface AlarmPayload {
   readonly latitude: number;
   readonly longitude: number;
   /** Treated as relative-to-takeoff hover altitude. */
-  readonly altitudeMsl: number;
+  readonly altitude_msl: number;
   readonly metadata: {
     readonly sensor_id: string;
     readonly zone_name?: string;
