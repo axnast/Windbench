@@ -16,7 +16,7 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **Phase 2 (gate + agent) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phases 3–4 pending; voice-in-Chrome human sign-off outstanding; see `docs/v1.5-ops-protocol.md` |
+| v1.5 Ops | **Phase 3 (storm study + visuals) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phase 4 (outreach) pending; voice-in-Chrome human sign-off outstanding; see `docs/v1.5-storm-results.md` |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
 | Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
@@ -92,6 +92,23 @@ gate table + seeded property test (blocked ⇒ no motion) pass. `/ops` page
 ships in the build (voice push-to-talk, text fallback, preset buttons,
 gate log); voice in Chrome still needs human sign-off. Fast suite:
 78 files, 655 passed / 1 skipped. LLM proxy remains deferred by decision.
+
+## v1.5 Ops, Phase 3 (2026-12-14)
+
+Protocol frozen before calibration (one dated post-freeze amendment:
+mission budget 120 s → 180 s, dev smoke seen, no calibration/held-out
+results seen). Calibration on dev seeds 1–5: **G\* = 9 m/s** (both profiles
+survive all seeds only there; touchdown tilt binding). Held-out study on
+seeds 3001–3020 ran once under lock (`docs/results/storm-heldout.lock.json`):
+**null primary result — dock landings 0/20 vs 0/20, McNemar p = 1**; neither
+profile ever locked; 2 crashes (one per profile); NFZ entries and geofence
+breaches zero; seed-3001 audit replayed bit-identical. Full results:
+`docs/v1.5-storm-results.md`. Audit log + replay landed (hash-chained,
+FNV-1a; replay verified in slow suite). `/ops` is now an animated 3D page
+(scene, HUD, fault toggles, gate log, audit export/verify); demo GIF at
+`docs/demo.gif` recorded from the real page. A gate energy bug found via
+the page (demo multiplier applied twice) is fixed with a regression test.
+Fast suite: 79 files, 662 passed / 1 skipped.
 
 ## Outstanding
 
