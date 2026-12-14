@@ -72,7 +72,19 @@ describe("DockController precision landing", () => {
 
   it("arrival radius gates entry to search", () => {
     const dock = new DockController();
-    expect(dock.arrivedAtDock(0.8)).toBe(true);
-    expect(dock.arrivedAtDock(0.81)).toBe(false);
+    expect(dock.arrivedAtDock(3.0)).toBe(true);
+    expect(dock.arrivedAtDock(3.01)).toBe(false);
+  });
+
+  it("search clock and lock do not accumulate above search altitude", () => {
+    const dock = new DockController();
+    dock.enterPrecisionSearch();
+    for (let i = 0; i < 100; i++) {
+      dock.update(0.1, { ...good, altitudeM: 40 });
+    }
+    expect(dock.searchSeconds).toBe(0);
+    expect(dock.precisionLocked).toBe(false);
+    dock.update(0.1, { ...good, altitudeM: 3 });
+    expect(dock.searchSeconds).toBeCloseTo(0.1, 9);
   });
 });

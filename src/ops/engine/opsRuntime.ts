@@ -191,6 +191,7 @@ export class OpsRuntime {
       ),
       rollRad: snap.eulerRad.x,
       pitchRad: snap.eulerRad.y,
+      altitudeM: snap.positionEnu.z,
     });
 
     // (9) One core step; (10) audit events already appended above.
@@ -398,8 +399,14 @@ export class OpsRuntime {
         const wp = this.routeQueue[0]!;
         const isFinal = this.routeQueue.length === 1;
         this.commandGuidance(wp, this.routeSpeedMs);
-        const reach = isFinal ? 1.0 : 1.0;
-        if (horizTo(wp.x, wp.y) < reach && Math.abs(snap.positionEnu.z - wp.z) < 2.5) {
+        // Final-approach reach is wider than en-route reach: in wind the
+        // drone station-keeps around the guidance point rather than
+        // sitting on it (arrival gate + search handle the rest).
+        const reach = !isFinal ? 1.0 : this.afterRoute === "PL_SEARCH" ? 4.0 : this.afterRoute === "SAFE_POINT" ? 2.5 : 1.0;
+        // Altitude is only checked en-route and for hover targets; final
+        // RTH/RTSL arrival is horizontal (search/descent phases own z).
+        const zOk = isFinal && this.afterRoute !== "HOVER" ? true : Math.abs(snap.positionEnu.z - wp.z) < 2.5;
+        if (horizTo(wp.x, wp.y) < reach && zOk) {
           this.routeQueue.shift();
           this.commandedTarget = null;
           if (this.routeQueue.length === 0) this.onRouteComplete(snap);
@@ -469,14 +476,14 @@ export class OpsRuntime {
       snap.positionEnu.y - final.y,
       snap.positionEnu.z - final.z,
     );
-    if (err > 2.5) {
+    if (this.afterRoute === "HOVER" && err > 2.5) {
       // Not actually there (wind); re-command the final point.
       this.routeQueue = [final];
       this.commandGuidance(final, this.routeSpeedMs);
       return;
     }
-    this.routeFinal = null;
     if (this.afterRoute === "HOVER") {
+      this.routeFinal = null;
       this.flightState = "HOVER";
       this.adapter.setHoverHold();
       this.commandedTarget = null;
@@ -484,6 +491,7 @@ export class OpsRuntime {
     } else if (this.afterRoute === "PL_SEARCH") {
       const dock = this.site.dockPosition;
       if (this.dock.arrivedAtDock(Math.hypot(snap.positionEnu.x - dock.x, snap.positionEnu.y - dock.y))) {
+        this.routeFinal = null;
         this.flightState = "PL_SEARCH";
         this.dock.enterPrecisionSearch();
         this.commandGuidance(
@@ -497,6 +505,7 @@ export class OpsRuntime {
       }
     } else {
       // SAFE_POINT reached: descend in place.
+      this.routeFinal = null;
       this.landTerminal = "safe";
       this.descentRateMs = 0.8;
       this.adapter.setVerticalDescent(this.descentRateMs);

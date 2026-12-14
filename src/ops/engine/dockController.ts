@@ -23,7 +23,10 @@ export interface DockConfig {
 /** DESIGN-CHOICE defaults (protocol §4.7). */
 export const DEFAULT_DOCK_CONFIG: DockConfig = {
   enclosureTravelSec: 4,
-  arrivalRadiusM: 0.8,
+  // DESIGN-CHOICE (amended pre-freeze 2026-12-14, protocol §4.7): 3 m, not
+  // 0.8 m — in storm wind the drone may never station-keep within 0.8 m at
+  // task altitude, so search must begin from a wider arrival gate.
+  arrivalRadiusM: 3.0,
   searchAltitudeM: 3.0,
   lockRadiusM: 0.25,
   lockTiltRad: (6 * Math.PI) / 180,
@@ -39,6 +42,10 @@ export interface PrecisionLandingInput {
   readonly horizontalErrorM: number;
   readonly rollRad: number;
   readonly pitchRad: number;
+  /** Current altitude AGL (m). When present, lock/search only accumulate
+   * near the search altitude — the transit descent from task altitude is
+   * not part of the 8 s search budget. */
+  readonly altitudeM?: number;
 }
 
 export class DockController {
@@ -127,10 +134,13 @@ export class DockController {
 
     let timeout = false;
     if (this.searching && input !== undefined && !this.lockAchieved) {
-      this.searchSec += dt;
+      const altOk =
+        input.altitudeM === undefined ||
+        input.altitudeM <= this.config.searchAltitudeM + 2;
+      if (altOk) this.searchSec += dt;
       const tiltOk =
         Math.max(Math.abs(input.rollRad), Math.abs(input.pitchRad)) < this.config.lockTiltRad;
-      if (input.horizontalErrorM < this.config.lockRadiusM && tiltOk) {
+      if (altOk && input.horizontalErrorM < this.config.lockRadiusM && tiltOk) {
         this.lockSec += dt;
       } else {
         this.lockSec = Math.max(0, this.lockSec - this.config.lockDecayRate * dt);

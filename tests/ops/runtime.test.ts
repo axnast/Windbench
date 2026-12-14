@@ -85,6 +85,25 @@ describe("OpsRuntime", () => {
     expect(rt.log.map((e) => e.type)).toContain("BLOCKED_DOCK_IN_NFZ");
   });
 
+  it("RTH returns, precision-lands and docks (full loop)", () => {
+    const rt = new OpsRuntime(defaultSiteAirspace(), { seed: 12 });
+    rt.submit({ kind: "goto", target: { x: 20, y: -10, z: 12 }, speedMs: 4 });
+    runUntil(rt, (r) => r.state === "HOVER", 90_000);
+    expect(rt.state).toBe("HOVER");
+    rt.submit({ kind: "override", action: "RTH" });
+    runUntil(rt, (r) => r.log.some((e) => e.type === "PL_SEARCH_START"), 120_000);
+    const types = rt.log.map((e) => e.type);
+    expect(types).toContain("PL_SEARCH_START");
+    runUntil(
+      rt,
+      (r) => r.state === "DOCKED",
+      120_000,
+    );
+    expect(rt.state).toBe("DOCKED");
+    expect(rt.currentSnapshot.positionEnu.z).toBeCloseTo(0, 3);
+    expect(rt.log.map((e) => e.type)).toContain("DOCK_LANDING_CONTACT");
+  }, 60_000);
+
   it("override LAND lands in place", () => {
     const rt = new OpsRuntime(defaultSiteAirspace(), { seed: 8 });
     rt.submit({ kind: "goto", target: { x: 15, y: -10, z: 12 }, speedMs: 4 });
