@@ -47,11 +47,11 @@ describe("voiceInput", () => {
     ).toBe(FakeRecognition);
   });
 
-  it("unsupported device reports an error instead of dead-ending", () => {
+  it("unsupported device reports an error instead of dead-ending", async () => {
     const voice = new VoiceInput(undefined);
     expect(voice.supported).toBe(false);
     let error = "";
-    const started = voice.start({
+    const started = await voice.start({
       onFinal: () => {},
       onError: (e) => { error = e; },
     });
@@ -59,13 +59,13 @@ describe("voiceInput", () => {
     expect(error).toBe("speech-unsupported");
   });
 
-  it("push-to-talk streams interim then final transcripts", () => {
+  it("push-to-talk streams interim then final transcripts", async () => {
     const voice = new VoiceInput(FakeRecognition);
     const finals: string[] = [];
     const interims: string[] = [];
     let error = "";
     expect(
-      voice.start({
+      await voice.start({
         onInterim: (t) => interims.push(t),
         onFinal: (t) => finals.push(t),
         onError: (e) => { error = e; },
@@ -77,6 +77,45 @@ describe("voiceInput", () => {
     expect(interims).toEqual(["climb to 120"]);
     expect(finals).toEqual(["Climb to 120 metres and inspect the substation"]);
     expect(error).toBe("");
+  });
+});
+
+describe("microphone permission request", () => {
+  it("asks getUserMedia before starting recognition and stops the tracks", async () => {
+    let asked = false;
+    let stopped = 0;
+    const devices = {
+      getUserMedia: async () => {
+        asked = true;
+        return { getTracks: () => [{ stop: () => { stopped++; } }] };
+      },
+    };
+    const voice = new VoiceInput(FakeRecognition, devices);
+    const before = FakeRecognition.instances.length;
+    const finals: string[] = [];
+    expect(await voice.start({ onFinal: (t) => finals.push(t) })).toBe(true);
+    expect(asked).toBe(true);
+    expect(stopped).toBe(1);
+    expect(FakeRecognition.instances.length).toBe(before + 1);
+  });
+
+  it("denied permission reports not-allowed and never starts recognition", async () => {
+    const devices = {
+      getUserMedia: async () => {
+        throw Object.assign(new Error("denied"), { name: "NotAllowedError" });
+      },
+    };
+    const voice = new VoiceInput(FakeRecognition, devices);
+    const before = FakeRecognition.instances.length;
+    let error = "";
+    const started = await voice.start({
+      onFinal: () => {},
+      onError: (e) => { error = e; },
+    });
+    expect(started).toBe(false);
+    expect(error).toBe("not-allowed");
+    expect(describeSpeechError(error)).toContain("permission denied");
+    expect(FakeRecognition.instances.length).toBe(before);
   });
 });
 

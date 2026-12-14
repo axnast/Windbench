@@ -159,7 +159,9 @@ micBtn.addEventListener("click", () => {
     voice.stop();
     return;
   }
-  voice.start({
+  // start() first requests microphone permission (browser prompt appears
+  // from this click gesture), then begins recognition.
+  void voice.start({
     onInterim: (t) => { interimEl.textContent = t; },
     onFinal: (t) => {
       interimEl.textContent = "";

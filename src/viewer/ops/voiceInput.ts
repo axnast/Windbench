@@ -70,10 +70,20 @@ export function describeSpeechError(error: string): string {
   }
 }
 
+export interface MediaDevicesLike {
+  getUserMedia(constraints: { readonly audio: boolean }): Promise<{
+    getTracks(): readonly { stop(): void }[];
+  }>;
+}
+
 export class VoiceInput {
   private recognition: SpeechRecognitionLike | null = null;
 
-  constructor(private readonly ctor: SpeechRecognitionCtor | undefined) {}
+  constructor(
+    private readonly ctor: SpeechRecognitionCtor | undefined,
+    /** Injectable for tests; undefined = use navigator.mediaDevices if present, null = skip the permission request. */
+    private readonly mediaDevices: MediaDevicesLike | null | undefined = undefined,
+  ) {}
 
   get supported(): boolean {
     return this.ctor !== undefined;
@@ -83,12 +93,20 @@ export class VoiceInput {
     return this.recognition !== null;
   }
 
-  /** Begin one push-to-talk utterance. Returns false when unsupported. */
-  start(callbacks: VoiceCallbacks): boolean {
+  /**
+   * Ask for microphone permission first (must be called from a user
+   * gesture, e.g. the push-to-talk click, so the browser shows its prompt),
+   * then begin one recognition utterance. Without this step, a site with
+   * no prior grant fails silently with a browser "not-allowed" error and
+   * never prompts. Returns false when unsupported or permission refused.
+   */
+  async start(callbacks: VoiceCallbacks): Promise<boolean> {
     if (this.ctor === undefined) {
       callbacks.onError?.("speech-unsupported");
       return false;
     }
+    const granted = await this.requestMicrophonePermission(callbacks);
+    if (!granted) return false;
     this.stop();
     const rec = new this.ctor();
     this.recognition = rec;
@@ -123,6 +141,28 @@ export class VoiceInput {
       return false;
     }
     return true;
+  }
+
+  private async requestMicrophonePermission(callbacks: VoiceCallbacks): Promise<boolean> {
+    const devices =
+      this.mediaDevices ??
+      (typeof navigator !== "undefined" ? navigator.mediaDevices : undefined);
+    if (devices === undefined || devices === null) {
+      // No getUserMedia available: let the recognition itself surface any
+      // permission problem as its own error event.
+      return true;
+    }
+    try {
+      const stream = await devices.getUserMedia({ audio: true });
+      for (const track of stream.getTracks()) track.stop();
+      return true;
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name ?? "";
+      callbacks.onError?.(
+        name === "NotFoundError" || name === "OverconstrainedError" ? "audio-capture" : "not-allowed",
+      );
+      return false;
+    }
   }
 
   stop(): void {
