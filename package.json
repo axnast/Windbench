@@ -45,7 +45,8 @@
     "benchmark": "tsx scripts/benchmark.ts",
     "tune:baselines": "tsx scripts/scoreBaselines.ts",
     "tune:robustness": "tsx scripts/robustness.ts",
-    "tune:ablation": "tsx scripts/ablation.ts"
+    "tune:ablation": "tsx scripts/ablation.ts",
+    "ops:smoke": "tsx scripts/opsStormSmoke.ts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
