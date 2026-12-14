@@ -16,7 +16,7 @@
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **Phase 1 (engine) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phases 2–4 pending; see `docs/v1.5-ops-protocol.md` |
+| v1.5 Ops | **Phase 2 (gate + agent) complete** 2026-12-14 on branch `feature/v1.5-ops`; Phases 3–4 pending; voice-in-Chrome human sign-off outstanding; see `docs/v1.5-ops-protocol.md` |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, skeleton, **not frozen** (freeze before calibration) |
 | Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
@@ -75,6 +75,23 @@ radius 3.0 m; search clock altitude-gated). Fast suite: 74 files,
 599 passed / 1 skipped (76 s, machine under load; one pre-existing OU-wind
 statistic test timed out under contention in a first run and passed alone
 in 6.9 s and in the rerun).
+
+## v1.5 Ops, Phase 2 (2026-12-14)
+
+Safety gate landed as the single chokepoint (`SafetyGate`, wired into
+`OpsRuntime.submitCommand`): schema → state/dock placement → active
+failsafe → altitude/distance → target zone → route → energy, collecting all
+violations. Alarm parser (validate → ENU → gate, metadata sanitized),
+6-tool schema with batch cap of 3, rule-based intent parser with site
+registry, and the four presets through the real gate. Phase 2 exit criteria:
+presets 1–2 fast-tested (alarm dispatch approved with NFZ clearance, unsafe
+voice blocked with both codes and zero motion); presets 3–4 slow-tested
+(both complete terminal landings at placeholder gust 13.5 m/s, no NFZ
+entry — landing story still awaits Phase 3 calibration); 34-case adversarial
+gate table + seeded property test (blocked ⇒ no motion) pass. `/ops` page
+ships in the build (voice push-to-talk, text fallback, preset buttons,
+gate log); voice in Chrome still needs human sign-off. Fast suite:
+78 files, 655 passed / 1 skipped. LLM proxy remains deferred by decision.
 
 ## Outstanding
 
