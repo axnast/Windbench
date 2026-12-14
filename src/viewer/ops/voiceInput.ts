@@ -144,9 +144,10 @@ export class VoiceInput {
   }
 
   private async requestMicrophonePermission(callbacks: VoiceCallbacks): Promise<boolean> {
-    const devices =
-      this.mediaDevices ??
-      (typeof navigator !== "undefined" ? navigator.mediaDevices : undefined);
+    // globalThis access keeps this file compilable under the DOM-free core
+    // tsconfig as well (tests import it from there).
+    const nav = (globalThis as { navigator?: { mediaDevices?: MediaDevicesLike } }).navigator;
+    const devices = this.mediaDevices ?? nav?.mediaDevices;
     if (devices === undefined || devices === null) {
       // No getUserMedia available: let the recognition itself surface any
       // permission problem as its own error event.
