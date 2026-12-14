@@ -50,7 +50,7 @@ Formerly **multirotor-sim**.
       data exists, or shipped only as clearly labelled placeholder-only opt-in
       layers. **Outcome: Dryden turbulence shipped; TDOB evaluated and not adopted after
 the M4 gate failed on dev seeds; M5 skipped.**
-- [ ] **v1.5 — Ops (merged to `main` via PR #1; v1.5.0 tag pending):** a
+- [x] **v1.5 — Ops (merged to `main` via PR #1; released as v1.5.0):** a
       dock-operations layer over the unchanged core — airspace zones,
       NFZ-aware routing, a priority failsafe state machine, and a voice/text
       agent behind one deterministic safety gate — evaluated in a
@@ -410,8 +410,7 @@ dist/                 built static viewer (gitignored)
 > [docs/v1.2-results.md](docs/v1.2-results.md), [ROADMAP.md](ROADMAP.md),
 > [STATUS.md](STATUS.md) and [WORKING_RULES.md](WORKING_RULES.md)).
 
-> **v1.5 Ops (merged to `main`; latest release remains v1.2.1 pending the
-> v1.5.0 tag):** Phases 1–4 are complete — engine, safety gate + voice/text agent,
+> **v1.5 Ops (merged to `main`, released as v1.5.0):** Phases 1–4 are complete — engine, safety gate + voice/text agent,
 > a pre-registered held-out storm study (seeds 3001–3020, run once: **null
 > primary result**, neither profile achieved a precision dock landing at the
 > calibrated 9 m/s gust), audit/replay, and an animated `/ops` page. See

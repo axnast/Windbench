@@ -4,7 +4,7 @@
 
 | Item | State |
 |---|---|
-| Latest release | **v1.2.1**, annotated tag at `cf7de7d`, published 2026-12-11. Previous release: v1.2.0, tag `616b8f4`. |
+| Latest release | **v1.5.0**, annotated tag on the Ops merge + fixes (2026-12-14). Previous release: v1.2.1, tag `cf7de7d`. |
 | v1.2 scope | Dryden turbulence + translational disturbance observer (TDOB), both opt-in and default off |
 | v1.2.1 scope | Post-v1.2.0 review fixes (correctness, metrics, viewer, tooling, docs, performance); no protocol rule or frozen artifact changed |
 | v1.2 outcome | TDOB evaluated on dev seeds 1–5 and **not adopted**; see [docs/v1.2-results.md](docs/v1.2-results.md) |
