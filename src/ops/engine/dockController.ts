@@ -89,6 +89,16 @@ export class DockController {
     return this.lockAchieved;
   }
 
+  /** Back to a fresh dock: enclosure closed, no search in progress. */
+  reset(): void {
+    this.enclosure = "CLOSED";
+    this.enclosureTimerSec = 0;
+    this.lockSec = 0;
+    this.searchSec = 0;
+    this.searching = false;
+    this.lockAchieved = false;
+  }
+
   requestOpen(): void {
     if (this.enclosure === "CLOSED" || this.enclosure === "CLOSING") {
       this.enclosure = "OPENING";

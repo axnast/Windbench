@@ -186,6 +186,7 @@ export class OpsRuntime {
   reset(seed: number): void {
     this.adapter.reset(seed);
     this.fsm.reset();
+    this.dock.reset();
     this.flightState = "DOCKED";
     this.queue.length = 0;
     this.pendingGoto = null;

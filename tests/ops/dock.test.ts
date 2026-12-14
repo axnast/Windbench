@@ -28,6 +28,23 @@ describe("DockController enclosure", () => {
   });
 });
 
+describe("DockController.reset", () => {
+  it("closes the enclosure and clears search state", () => {
+    const dock = new DockController();
+    dock.requestOpen();
+    dock.update(4);
+    expect(dock.enclosureState).toBe("OPEN");
+    dock.enterPrecisionSearch();
+    dock.update(0.5, good);
+    dock.reset();
+    expect(dock.enclosureState).toBe("CLOSED");
+    expect(dock.inPrecisionSearch).toBe(false);
+    expect(dock.lockSeconds).toBe(0);
+    expect(dock.searchSeconds).toBe(0);
+    expect(dock.precisionLocked).toBe(false);
+  });
+});
+
 describe("DockController precision landing", () => {
   it("lock accumulates while in tolerance and achieves lock at 1.5 s", () => {
     const dock = new DockController();
