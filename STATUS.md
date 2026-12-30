@@ -21,7 +21,10 @@ outcome: the M4 gate failed and TDOB was not adopted.
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, **frozen 2026-12-14** before calibration (one dated amendment: mission budget 180 s) |
 | v1.5 postmortem | `docs/v1.5-postmortem.md` (2026-12-30): the null primary result is explained by two protocol defects — a 6° lock-tilt cap below the ~14.7° steady tilt at 9 m/s, and RTH/RTSL climbing to the 40 m task altitude. Frozen result unchanged; 3001–3020 not re-run. |
 | v1.5 ops revisions | `docs/v1.5-ops-revisions.md` (2026-12-30): F1 fixed (gate derived from the plant envelope; admits the wind's tilt 100 % of in-band search time) and F2 fixed (RTH/RTSL at current altitude). Still 1/11 dev-seed dockings under the default profile: the remaining limit is horizontal accuracy under turbulence, not thresholds. Not pre-registered, not a result. |
+| v1.5.1 protocol | `docs/v1.5.1-ops-protocol.md`, **frozen 2026-12-30** before any held-out run; fresh seed block 4001–4020 |
+| v1.5.1 results | `docs/v1.5.1-storm-results.md`: G\* = 9 m/s (re-derived on dev seeds 1–5); default 0/20, tuned 5/20 dock landings; 5 discordant pairs all favouring tuned; exact McNemar p = 0.0625 → **null** by the pre-registered rule (p < 0.05). Seeds 4001–4020 now spent. |
 | Seeds 3001–3020 | **Spent** — the v1.5 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 0/20); never rerun |
+| Seeds 4001–4020 | **Spent** — the v1.5.1 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 5/20); never rerun |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
 | v1.2 protocol | `docs/v1.2-protocol.md`, frozen; **no amendment made** |

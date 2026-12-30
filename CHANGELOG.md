@@ -26,6 +26,15 @@ versions follow semantic versioning.
   timeouts 6 → 3, seed 4 now docks.
 - **`docs/v1.5-ops-revisions.md`** — what changed, what did not (threshold
   loosening buys no further dockings), and the protocol consequences.
+- **v1.5.1 storm study (pre-registered, fresh block 4001–4020).**
+  `docs/v1.5.1-ops-protocol.md` frozen 2026-12-30 before any held-out run;
+  calibration re-derived G\* = 9 m/s on dev seeds 1–5. Held-out: default 0/20,
+  tuned 5/20 dock landings, all 5 discordant pairs favouring tuned, exact
+  McNemar p = 0.0625 → **null by the pre-registered rule** (threshold p < 0.05).
+  Seeds 4001–4020 now spent; 2001–2020 still reserved. Results:
+  `docs/v1.5.1-storm-results.md`.
+- **`npm run storm:calibrate:v151` / `storm:study:v151`** — the v1.5.1
+  calibration and one-shot held-out runner (lock-guarded).
 - Dependency and CI maintenance only (no behaviour change).
 
 ## [1.5.0] — 2026-12-14

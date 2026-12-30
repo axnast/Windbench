@@ -172,6 +172,14 @@ and limitations: [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md) ·
 frozen protocol: [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md) ·
 postmortem (why the result is null): [docs/v1.5-postmortem.md](docs/v1.5-postmortem.md).
 
+With the two protocol defects fixed, a fresh pre-registered study on held-out
+seeds 4001–4020 (run once, under lock) found `default` 0/20 and `tuned` 5/20
+dock landings — all five discordant pairs favouring `tuned`, exact McNemar
+**p = 0.0625**, which is **null** under its pre-registered p < 0.05 rule.
+Zero NFZ entries, zero geofence breaches, replay bit-identical. See
+[docs/v1.5.1-storm-results.md](docs/v1.5.1-storm-results.md) ·
+protocol: [docs/v1.5.1-ops-protocol.md](docs/v1.5.1-ops-protocol.md).
+
 ### Architecture
 
 ```mermaid
@@ -194,6 +202,8 @@ npm run dev          # viewer at / and Ops at /ops.html (or /ops/, /ops)
 npm run ops:smoke    # headless storm run (seed, gust, profile args)
 npm run storm:calibrate  # dev-seed sweep that decides G* (protocol §8.1)
 npm run storm:study      # held-out run — ONE-SHOT, lock-guarded (§8.2)
+npm run storm:calibrate:v151  # v1.5.1 calibration (dev seeds 1–5)
+npm run storm:study:v151      # v1.5.1 held-out run — ONE-SHOT (seeds 4001–4020)
 ```
 
 ### Determinism and replay
