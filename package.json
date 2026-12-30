@@ -50,7 +50,9 @@
     "ops:smoke": "tsx scripts/opsStormSmoke.ts",
     "ops:diagnose": "tsx scripts/opsStormDiagnose.ts",
     "storm:calibrate": "tsx scripts/stormCalibrate.ts",
-    "storm:study": "tsx scripts/stormStudy.ts"
+    "storm:study": "tsx scripts/stormStudy.ts",
+    "storm:calibrate:v151": "tsx scripts/stormCalibrateV151.ts",
+    "storm:study:v151": "tsx scripts/stormStudyV151.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
