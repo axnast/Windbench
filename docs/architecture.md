@@ -101,7 +101,8 @@ candidate.
 - **Airframe:** describe geometry in JSON, convert with the config builder and
   `validateConfig`, then fly a 5 m step with default gains before any tuning.
   Committed tuned gains apply to the default hex only; any new airframe needs
-  its own tuning run. (See the airframe JSON schema work in progress.)
+  its own tuning run. See [airframes.md](airframes.md) for the airframe JSON
+  schema.
 - **Disturbance:** add a pure, seeded module under `src/core/disturbance`, extend
   `types.ts`, the scenario builder and `step.ts`, and keep all models off by
   default. The all-off digest must remain unchanged.

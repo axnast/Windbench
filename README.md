@@ -43,7 +43,7 @@ Formerly **multirotor-sim**.
 - [x] **v1.1 — Foundation:** hash-identical hot-loop speed-up, raw sensors +
       complementary/ES-EKF estimation, shareable URLs, frequency plots, Gamepad
       input, calibration dataset schema
-- [ ] **v1.2 — Wind & rejection:** Dryden turbulence + disturbance observer /
+- [x] **v1.2 — Wind & rejection:** Dryden turbulence + disturbance observer /
       INDI, both opt-in and default off, evaluated under a fresh pre-registered
       protocol on dev seeds only; held-out 2001–2020 remain unused. Aerodynamic effects (flapping,
       inflow/vortex ring, ground effect) are **deferred** until real calibration
@@ -64,7 +64,7 @@ the M4 gate failed on dev seeds; M5 skipped.**
 
 ## Install (development)
 
-Requires Node 20.19 or newer (Vite 8).
+Requires Node 22.12 or newer (Vite 8); CI runs 22, 24 and 26.
 
 ```bash
 git clone https://github.com/axnast/windbench.git
@@ -76,7 +76,7 @@ npm install
 
 ```bash
 npm test            # fast Vitest suite (single run)
-npm run test:slow   # seeded 120 s statistics (3 files)
+npm run test:slow   # seeded 120 s statistics (9 files)
 npm run test:watch  # watch mode during development
 npm run typecheck   # strict TypeScript check
 npm run demo        # 10 s tumbling-box CSV trace -> out/drop-box.csv
@@ -97,8 +97,8 @@ flight states under the cascaded controller; see [docs/control.md](docs/control.
 rows × three controller variants × two windows); see
 [docs/disturbances.md](docs/disturbances.md). It takes about 7 minutes.
 
-CI runs `npm ci`, `npm run typecheck`, and the fast `npm test` on Node 20, 22,
-and 24, plus `npm run build` on Node 22. `npm run test:slow` runs in a separate
+CI runs `npm ci`, `npm run typecheck`, and the fast `npm test` on Node 22, 24,
+and 26, plus `npm run build` on Node 22. `npm run test:slow` runs in a separate
 Node 22 job (25-minute timeout) on pushes to `main` and manual dispatch only;
 the fast matrix remains the main signal. A separate workflow builds with Vite's
 configurable `VITE_BASE` and publishes the viewer to GitHub Pages on every push
@@ -142,8 +142,6 @@ passing through **one deterministic safety gate**. Ops code lives in
 contains no FlytBase code or APIs and claims no affiliation; every
 FlytBase-derived constant remains labelled unverified `DESIGN-CHOICE`
 until checked against the docs ([protocol §10](docs/v1.5-ops-protocol.md)).
-
-![Windbench Ops: alarm dispatch routing around the Substation NFZ, an unsafe voice command blocked by the gate (both codes shown), and the storm preset's HIGH_WIND RTH](docs/demo.gif)
 
 Per-preset GIFs (rendered from deterministic sim traces, time-compressed):
 
@@ -190,7 +188,7 @@ flowchart LR
 ### Run it
 
 ```bash
-npm run dev          # viewer at / and Ops at /ops.html
+npm run dev          # viewer at / and Ops at /ops.html (or /ops/, /ops)
 npm run ops:smoke    # headless storm run (seed, gust, profile args)
 npm run storm:calibrate  # dev-seed sweep that decides G* (protocol §8.1)
 npm run storm:study      # held-out run — ONE-SHOT, lock-guarded (§8.2)

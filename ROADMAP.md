@@ -39,7 +39,7 @@ held-out block remains unused.
 - No Python runtime, no new dependency, no engine replacement.
 - No rule or threshold was changed to make a failing cell pass.
 
-## Next: v1.5 Ops (in progress)
+## Next: v1.5 Ops (shipped as v1.5.0)
 
 **Maintainer decision, dated 2026-12-14:** the dock-operations layer
 ("Ops") is **v1.5**. This supersedes the ordering in the earlier ladder
@@ -68,8 +68,9 @@ TDOB attempt 2 (below).
 and live on Pages:** README Ops section (GIFs, headline null-result table,
 Mermaid architecture, limitations), demo GIFs recorded (`docs/demo.gif`,
 `docs/gifs/`), outreach message drafted
-(draft kept maintainer-local, not tracked). Remaining before release: maintainer
-sends the message, human voice-in-Chrome sign-off, tag v1.5.0.
+(draft kept maintainer-local, not tracked). Released as v1.5.0 (`ac89ae2`,
+2026-12-14). Remaining: maintainer sends the message and completes the
+human voice-in-Chrome sign-off.
 
 ## Attempt 2 (idea only, not authorised)
 

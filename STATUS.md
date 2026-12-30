@@ -1,6 +1,7 @@
 # Status
 
-**v1.2 released as the honest-negative outcome: the M4 gate failed.**
+**v1.5.0 (Ops) is the latest release.** The v1.2 evidence remains the honest-negative
+outcome: the M4 gate failed and TDOB was not adopted.
 
 | Item | State |
 |---|---|
@@ -12,13 +13,13 @@
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
 | Fast suite | 79 files, 668 passed / 1 skipped (2026-12-14, 81 s under load). Historical v1.2 M4 idle record: 41.59 s at 491 tests. |
-| Slow suite | 6 files, 17 passed; last recorded 91.31 s idle (v1.2 M4) |
+| Slow suite | 9 files, 21 passed (2026-12-14, 188 s under load; includes the 3 ops audit/determinism/preset suites) |
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
-| v1.5 Ops | **Phases 1–4 complete and merged to `main`** (PR #1, 2026-12-14; live on Pages); v1.5.0 tag pending; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
+| v1.5 Ops | **Released as v1.5.0** — Phases 1–4 complete, merged to `main` via PR #1 and live on Pages; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, **frozen 2026-12-14** before calibration (one dated amendment: mission budget 180 s) |
-| Seeds 3001–3020 | **Reserved** for the v1.5 Ops held-out storm study; unused |
+| Seeds 3001–3020 | **Spent** — the v1.5 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 0/20); never rerun |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
 | v1.2 protocol | `docs/v1.2-protocol.md`, frozen; **no amendment made** |
@@ -120,8 +121,8 @@ outreach message drafted (kept maintainer-local, not tracked). Merged to
 links fixed in `6af2f7d`). Post-merge fixes: shape/standoff aliases,
 dock-reset, gate demo-multiplier, mic-permission request, in-scene labels,
 dark theme, generated preset GIFs. Not done by the agent: sending the
-message, human voice-in-Chrome sign-off. Latest release remains v1.2.1
-until the maintainer tags v1.5.
+message, human voice-in-Chrome sign-off. v1.5.0 was tagged and released
+after this phase (`ac89ae2`), so v1.5.0 — not v1.2.1 — is the latest release.
 
 ## Outstanding
 
