@@ -17,6 +17,15 @@ versions follow semantic versioning.
   result changes; seeds 3001–3020 were not re-run.
 - **`npm run ops:diagnose`** — dev-seed (1–20) storm diagnostic: RTH/search
   altitude, min search error, peak tilt vs the lock cap. Refuses held-out seeds.
+- **Ops: envelope-derived lock tilt gate** (postmortem F1). The fixed 6° cap is
+  replaced by `envelopeTilt(windEstimate) + 2°`, floored at 6°, computed from
+  the committed plant (`src/ops/engine/envelope.ts`). The wind input is the
+  failsafe FSM 1 s low-pass, never the true wind. 9 m/s → 16.7° gate.
+- **Ops: RTH/RTSL fly at the current altitude** (postmortem F2), not the 40 m
+  task altitude. Dev seeds 1–14: peak altitude 39.8 → 20.3 m, 300 s-cap
+  timeouts 6 → 3, seed 4 now docks.
+- **`docs/v1.5-ops-revisions.md`** — what changed, what did not (threshold
+  loosening buys no further dockings), and the protocol consequences.
 - Dependency and CI maintenance only (no behaviour change).
 
 ## [1.5.0] — 2026-12-14

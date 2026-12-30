@@ -17,7 +17,7 @@ import { SafetyGate } from "./safetyGate";
 import { opsBatteryParams, electricalPowerW } from "./batteryAdapter";
 import type { FailsafeAction } from "../types/failsafe";
 import { CoreAdapter, type ControllerProfileId, type WindbenchStepSnapshot } from "./coreAdapter";
-import { DockController } from "./dockController";
+import { DEFAULT_DOCK_CONFIG, DockController } from "./dockController";
 import { FailsafeFsm } from "./failsafeFsm";
 import { routeNfz } from "./nfzRouter";
 import { distToZone } from "./geometry";
@@ -66,7 +66,7 @@ const AIRBORNE_STATES: ReadonlySet<FlightState> = new Set([
 
 export class OpsRuntime {
   readonly adapter: CoreAdapter;
-  readonly dock = new DockController();
+  readonly dock: DockController;
   readonly fsm = new FailsafeFsm();
   readonly site: SiteAirspaceConfig;
   readonly gate: SafetyGate;
@@ -104,6 +104,8 @@ export class OpsRuntime {
     this.demoMultiplier = options.demoMultiplier ?? 1;
     this.knownMissionIds = options.knownMissionIds ?? [];
     this.adapter = new CoreAdapter({ demoMultiplier: this.demoMultiplier });
+    // The lock attitude gate is derived from the plant envelope (postmortem F1).
+    this.dock = new DockController(DEFAULT_DOCK_CONFIG, this.adapter.envelope);
     this.adapter.reset(options.seed ?? 1);
     this.adapter.setControllerProfile(options.profile ?? "default");
     this.snapshot = this.adapter.currentSnapshot();
@@ -301,7 +303,8 @@ export class OpsRuntime {
     // (7) Planner: turn flight state into a setpoint.
     this.plan(snap);
 
-    // (8) Dock controller.
+    // (8) Dock controller. The attitude gate is derived from the plant
+    // envelope at the *estimated* wind (FSM low-pass), never the true wind.
     this.dock.update(dt, {
       horizontalErrorM: Math.hypot(
         snap.positionEnu.x - this.site.dockPosition.x,
@@ -310,6 +313,7 @@ export class OpsRuntime {
       rollRad: snap.eulerRad.x,
       pitchRad: snap.eulerRad.y,
       altitudeM: snap.positionEnu.z,
+      windEstimateMs: this.fsm.filteredWindMs,
     });
 
     // (9) One core step; (10) audit events already appended above.
@@ -416,8 +420,10 @@ export class OpsRuntime {
     }
     if (action === "RTH") {
       const dock = this.site.dockPosition;
+      // Postmortem F2: fly at the current altitude, not the task altitude.
+      // Climbing to 40 m made PL_SEARCH start ~37 m above its 3 m target.
       const ok = this.startRouteTo(
-        { x: dock.x, y: dock.y, z: this.site.limits.taskAltitudeM },
+        { x: dock.x, y: dock.y, z: this.snapshot.positionEnu.z },
         5,
         "PL_SEARCH",
         tSim,
@@ -434,8 +440,10 @@ export class OpsRuntime {
     }
     // RTSL
     const sp = this.site.safeLandingPoint;
+    // Postmortem F2: same defect as RTH — route at the current altitude so
+    // RTSL does not climb back to the task altitude before the in-place descent.
     const ok = this.startRouteTo(
-      { x: sp.x, y: sp.y, z: this.site.limits.taskAltitudeM },
+      { x: sp.x, y: sp.y, z: this.snapshot.positionEnu.z },
       5,
       "SAFE_POINT",
       tSim,

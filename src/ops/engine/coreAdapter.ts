@@ -29,6 +29,7 @@ import { withGains } from "../../core/tuning/params";
 import tunedJson from "../../../data/tunedGains.json";
 import type { Vec3 } from "../types/airspace";
 import { electricalPowerW, hoverMechanicalPowerW, opsBatteryParams } from "./batteryAdapter";
+import { envelopeParamsFromConfig, type EnvelopeParams } from "./envelope";
 
 export const OPS_DT = 0.001;
 
@@ -58,6 +59,8 @@ export interface WindbenchCoreAdapter {
   readonly dt: number;
   readonly massKg: number;
   readonly rotorCount: number;
+  /** Vehicle attitude envelope read from the committed plant. */
+  readonly envelope: EnvelopeParams;
   reset(seed: number): void;
   setPositionSetpoint(target: Vec3, cruiseSpeedMs: number): void;
   setHoverHold(): void;
@@ -130,6 +133,7 @@ export class CoreAdapter implements WindbenchCoreAdapter {
   readonly dt = OPS_DT;
   readonly massKg: number;
   readonly rotorCount: number;
+  readonly envelope: EnvelopeParams;
 
   private readonly config: MultirotorConfig;
   private readonly demoMultiplier: number;
@@ -158,6 +162,7 @@ export class CoreAdapter implements WindbenchCoreAdapter {
     this.batteryEnabled = options.batteryEnabled ?? true;
     this.massKg = this.config.mass;
     this.rotorCount = this.config.motors.length;
+    this.envelope = envelopeParamsFromConfig(this.config);
     this.paramsDefault = defaultControllerParams(this.config);
     this.paramsTuned = withGains(this.paramsDefault, tunedVector);
     this.plant = { config: this.config, params: this.paramsDefault };

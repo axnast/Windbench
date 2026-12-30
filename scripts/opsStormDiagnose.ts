@@ -3,8 +3,8 @@
  *
  * Re-runs the storm mission on DEVELOPMENT seeds only and reports the
  * quantities the postmortem needs: the altitude RTH/RTSL actually fly to,
- * the minimum horizontal error reached during precision search, and the peak
- * tilt during search (compared with the 6 deg lock cap).
+ * the minimum horizontal error reached during precision search, the peak
+ * tilt during search, and the longest in-tolerance dwell (the lock hold).
  *
  * It never touches the spent held-out block (3001-3020) and never writes a
  * lock file — this is a diagnostic, not a study run.
@@ -29,7 +29,6 @@ if (seeds.some((s) => !Number.isFinite(s) || s < 1 || s > 20)) {
 
 const site = defaultSiteAirspace();
 const lockRadiusM = 0.25;
-const lockTiltDeg = 6;
 
 interface Row {
   seed: number;
@@ -39,6 +38,10 @@ interface Row {
   searchStartZ: number | null;
   minSearchErrorM: number | null;
   peakSearchTiltDeg: number | null;
+  /** Longest continuous in-tolerance dwell (err < radius and tilt < gate), s. */
+  maxDwellSec: number | null;
+  /** Fraction of in-band search time the tilt gate admitted, 0..1. */
+  tiltOkFraction: number | null;
   rtslStartZ: number | null;
   landedAtZ: number | null;
   endReason: "terminal" | "budget" | "loop-cap";
@@ -61,6 +64,10 @@ function diagnose(seed: number): Row {
   let landedAtZ: number | null = null;
   let endReason: "terminal" | "budget" | "loop-cap" = "loop-cap";
   let rthStartSec: number | null = null;
+  let dwell = 0;
+  let maxDwellSec: number | null = null;
+  let searchT = 0;
+  let tiltOkT = 0;
 
   for (let step = 0; step < 300_000; step++) {
     const t = rt.currentSnapshot.simTimeSec;
@@ -86,6 +93,18 @@ function diagnose(seed: number): Row {
       minSearchErrorM = minSearchErrorM === null ? horiz : Math.min(minSearchErrorM, horiz);
       peakSearchTiltDeg =
         peakSearchTiltDeg === null ? tiltDeg : Math.max(peakSearchTiltDeg, tiltDeg);
+      if (s.positionEnu.z <= rt.dock.configValues.searchAltitudeM + 2) {
+        searchT += 0.001;
+        const tilt = Math.max(Math.abs(s.eulerRad.x), Math.abs(s.eulerRad.y));
+        const tiltOk = tilt < rt.dock.lockTiltGateRad;
+        if (tiltOk) tiltOkT += 0.001;
+        if (horiz < lockRadiusM && tiltOk) {
+          dwell += 0.001;
+          maxDwellSec = maxDwellSec === null ? dwell : Math.max(maxDwellSec, dwell);
+        } else {
+          dwell = 0;
+        }
+      }
     }
     if (rt.state === "LAND_IN_PLACE" && prev !== "LAND_IN_PLACE") landedAtZ = s.positionEnu.z;
     prev = rt.state;
@@ -108,6 +127,8 @@ function diagnose(seed: number): Row {
     searchStartZ,
     minSearchErrorM,
     peakSearchTiltDeg,
+    maxDwellSec,
+    tiltOkFraction: searchT > 0 ? tiltOkT / searchT : null,
     rtslStartZ,
     landedAtZ,
     endReason,
@@ -128,6 +149,8 @@ const header = [
   "search z",
   "min err",
   "peak tilt",
+  "dwell",
+  "tilt ok",
   "RTSL z",
   "land z",
   "t(s)",
@@ -144,6 +167,8 @@ for (const r of rows) {
       fmt(r.searchStartZ, 1),
       fmt(r.minSearchErrorM),
       r.peakSearchTiltDeg === null ? "-" : `${r.peakSearchTiltDeg.toFixed(1)} deg`,
+      r.maxDwellSec === null ? "-" : `${r.maxDwellSec.toFixed(2)} s`,
+      r.tiltOkFraction === null ? "-" : `${(r.tiltOkFraction * 100).toFixed(0)}%`,
       fmt(r.rtslStartZ, 1),
       fmt(r.landedAtZ, 1),
       r.simTimeSec.toFixed(0),
@@ -153,9 +178,14 @@ for (const r of rows) {
 }
 const searching = rows.filter((r) => r.minSearchErrorM !== null);
 const inside = searching.filter((r) => r.minSearchErrorM! < lockRadiusM);
+const locked = rows.filter((r) => r.outcome === "DOCKED");
 console.log(
-  `\ninside ${lockRadiusM} m lock radius: ${inside.length}/${searching.length} searching seeds` +
-    ` (${inside.map((r) => r.seed).join(", ")}; lock tilt cap is ${lockTiltDeg} deg)`,
+  `\ninside ${lockRadiusM} m radius at some point: ${inside.length}/${searching.length} searching seeds` +
+    ` (${inside.map((r) => r.seed).join(", ")})`,
+);
+console.log(
+  `docked: ${locked.length}/${rows.length} seeds` +
+    (locked.length > 0 ? ` (${locked.map((r) => r.seed).join(", ")})` : ""),
 );
 const byReason = { terminal: 0, budget: 0, "loop-cap": 0 };
 for (const r of rows) byReason[r.endReason]++;

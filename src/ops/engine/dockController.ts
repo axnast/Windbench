@@ -3,21 +3,34 @@
  * DESIGN-CHOICE, collected in one config object so the study can state them.
  *
  * "Lock" here is loiter accuracy against truth state (no vision model):
- * horizontal error < 0.25 m and tilt < 6 deg sustained (with decay) for
- * 1.5 s. Search timeout fires PRECISION_LANDING_TIMEOUT handling in the
- * failsafe FSM via `plSearchSec`.
+ * horizontal error < 0.25 m and attitude within the envelope gate, sustained
+ * (with decay) for 1.5 s. Search timeout fires PRECISION_LANDING_TIMEOUT
+ * handling in the failsafe FSM via `plSearchSec`.
+ *
+ * Attitude gate (postmortem F1): a fixed 6 deg cap was unreachable at the v1.5
+ * calibrated gust — holding station in 9 m/s needs ~14.7 deg of steady tilt —
+ * so the gate is derived from the plant envelope at the current *wind
+ * estimate*: `envelopeTilt(estimate) + margin`, floored. See envelope.ts.
  */
+
+import {
+  lockTiltGateRad,
+  type EnvelopeParams,
+} from "./envelope";
 
 export interface DockConfig {
   readonly enclosureTravelSec: number;
   readonly arrivalRadiusM: number;
   readonly searchAltitudeM: number;
   readonly lockRadiusM: number;
-  readonly lockTiltRad: number;
   readonly lockRequiredSec: number;
   readonly lockDecayRate: number;
   readonly descentRateMs: number;
   readonly searchTimeoutSec: number;
+  /** DESIGN-CHOICE margin above the wind-required steady tilt (rad). */
+  readonly lockTiltMarginRad: number;
+  /** DESIGN-CHOICE gate floor for calm air (rad). */
+  readonly lockTiltFloorRad: number;
 }
 
 /** DESIGN-CHOICE defaults (protocol §4.7). */
@@ -29,11 +42,14 @@ export const DEFAULT_DOCK_CONFIG: DockConfig = {
   arrivalRadiusM: 3.0,
   searchAltitudeM: 3.0,
   lockRadiusM: 0.25,
-  lockTiltRad: (6 * Math.PI) / 180,
   lockRequiredSec: 1.5,
   lockDecayRate: 2,
   descentRateMs: 0.5,
   searchTimeoutSec: 8,
+  // DESIGN-CHOICE (maintainer decision 2026-12-30): 2 deg above the tilt the
+  // wind demands, and never tighter than the old 6 deg cap in calm air.
+  lockTiltMarginRad: (2 * Math.PI) / 180,
+  lockTiltFloorRad: (6 * Math.PI) / 180,
 };
 
 export type EnclosureState = "CLOSED" | "OPENING" | "OPEN" | "CLOSING";
@@ -46,23 +62,39 @@ export interface PrecisionLandingInput {
    * near the search altitude — the transit descent from task altitude is
    * not part of the 8 s search budget. */
   readonly altitudeM?: number;
+  /**
+   * Ops wind *estimate* (m/s), i.e. the FSM 1 s low-pass — never the
+   * simulator's true wind. When absent the gate falls back to its floor.
+   */
+  readonly windEstimateMs?: number;
 }
 
 export class DockController {
   private readonly config: DockConfig;
+  private readonly envelope: EnvelopeParams | null;
   private enclosure: EnclosureState = "CLOSED";
   private enclosureTimerSec = 0;
   private lockSec = 0;
   private searchSec = 0;
   private searching = false;
   private lockAchieved = false;
+  private lastGateRad: number;
 
-  constructor(config: DockConfig = DEFAULT_DOCK_CONFIG) {
+  constructor(config: DockConfig = DEFAULT_DOCK_CONFIG, envelope?: EnvelopeParams) {
     this.config = config;
+    // Without plant parameters the gate cannot be wind-derived, so it stays at
+    // its floor (the old fixed cap). The runtime always supplies the envelope.
+    this.envelope = envelope ?? null;
+    this.lastGateRad = config.lockTiltFloorRad;
   }
 
   get configValues(): DockConfig {
     return this.config;
+  }
+
+  /** Attitude gate in force at the last update (rad). */
+  get lockTiltGateRad(): number {
+    return this.lastGateRad;
   }
 
   get enclosureState(): EnclosureState {
@@ -97,6 +129,7 @@ export class DockController {
     this.searchSec = 0;
     this.searching = false;
     this.lockAchieved = false;
+    this.lastGateRad = this.config.lockTiltFloorRad;
   }
 
   requestOpen(): void {
@@ -148,8 +181,17 @@ export class DockController {
         input.altitudeM === undefined ||
         input.altitudeM <= this.config.searchAltitudeM + 2;
       if (altOk) this.searchSec += dt;
+      this.lastGateRad =
+        this.envelope === null
+          ? this.config.lockTiltFloorRad
+          : lockTiltGateRad(
+              this.envelope,
+              input.windEstimateMs ?? 0,
+              this.config.lockTiltMarginRad,
+              this.config.lockTiltFloorRad,
+            );
       const tiltOk =
-        Math.max(Math.abs(input.rollRad), Math.abs(input.pitchRad)) < this.config.lockTiltRad;
+        Math.max(Math.abs(input.rollRad), Math.abs(input.pitchRad)) < this.lastGateRad;
       if (altOk && input.horizontalErrorM < this.config.lockRadiusM && tiltOk) {
         this.lockSec += dt;
       } else {

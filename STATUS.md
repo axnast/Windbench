@@ -12,7 +12,7 @@ outcome: the M4 gate failed and TDOB was not adopted.
 | v1.2 gate | **FAIL**: A1 11/56 (17 failures), A2 0/24, A3 2/12, A4 22/24; A5 passes, A6 deferred |
 | M5 (rotational INDI) | **Skipped** under protocol §6; never evaluated |
 | Frozen evidence | All v1.0/v1.1 artifacts re-verified byte-identical; see the hash table in `docs/v1.2-results.md` |
-| Fast suite | 79 files, 668 passed / 1 skipped (2026-12-14, 81 s under load). Historical v1.2 M4 idle record: 41.59 s at 491 tests. |
+| Fast suite | 80 files, 685 passed / 1 skipped (2026-12-30, 136 s under load). Historical v1.2 M4 idle record: 41.59 s at 491 tests. |
 | Slow suite | 9 files, 21 passed (2026-12-14, 188 s under load; includes the 3 ops audit/determinism/preset suites) |
 | Typecheck / build | Green |
 | Browser QA | **Not performed by the agent**; human sign-off outstanding |
@@ -20,6 +20,7 @@ outcome: the M4 gate failed and TDOB was not adopted.
 | v1.5 Ops | **Released as v1.5.0** — Phases 1–4 complete, merged to `main` via PR #1 and live on Pages; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, **frozen 2026-12-14** before calibration (one dated amendment: mission budget 180 s) |
 | v1.5 postmortem | `docs/v1.5-postmortem.md` (2026-12-30): the null primary result is explained by two protocol defects — a 6° lock-tilt cap below the ~14.7° steady tilt at 9 m/s, and RTH/RTSL climbing to the 40 m task altitude. Frozen result unchanged; 3001–3020 not re-run. |
+| v1.5 ops revisions | `docs/v1.5-ops-revisions.md` (2026-12-30): F1 fixed (gate derived from the plant envelope; admits the wind's tilt 100 % of in-band search time) and F2 fixed (RTH/RTSL at current altitude). Still 1/11 dev-seed dockings under the default profile: the remaining limit is horizontal accuracy under turbulence, not thresholds. Not pre-registered, not a result. |
 | Seeds 3001–3020 | **Spent** — the v1.5 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 0/20); never rerun |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
