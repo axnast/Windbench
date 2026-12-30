@@ -23,8 +23,11 @@ outcome: the M4 gate failed and TDOB was not adopted.
 | v1.5 ops revisions | `docs/v1.5-ops-revisions.md` (2026-12-30): F1 fixed (gate derived from the plant envelope; admits the wind's tilt 100 % of in-band search time) and F2 fixed (RTH/RTSL at current altitude). Still 1/11 dev-seed dockings under the default profile: the remaining limit is horizontal accuracy under turbulence, not thresholds. Not pre-registered, not a result. |
 | v1.5.1 protocol | `docs/v1.5.1-ops-protocol.md`, **frozen 2026-12-30** before any held-out run; fresh seed block 4001–4020 |
 | v1.5.1 results | `docs/v1.5.1-storm-results.md`: G\* = 9 m/s (re-derived on dev seeds 1–5); default 0/20, tuned 5/20 dock landings; 5 discordant pairs all favouring tuned; exact McNemar p = 0.0625 → **null** by the pre-registered rule (p < 0.05). Seeds 4001–4020 now spent. |
+| v1.5.2 protocol | `docs/v1.5.2-ops-protocol.md`, **frozen 2026-12-30** before any held-out run; fresh seed block 5001–5100, n = 100 |
+| v1.5.2 results | `docs/v1.5.2-storm-results.md`: default 0/100, tuned 15/100 dock landings; 15 discordant pairs all favouring tuned; exact McNemar p = 0.000061 → **supported**. Seeds 5001–5100 now spent. |
 | Seeds 3001–3020 | **Spent** — the v1.5 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 0/20); never rerun |
 | Seeds 4001–4020 | **Spent** — the v1.5.1 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 5/20); never rerun |
+| Seeds 5001–5100 | **Spent** — the v1.5.2 Ops held-out storm study ran once under lock (supported: 0/100 vs 15/100); never rerun |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
 | v1.2 protocol | `docs/v1.2-protocol.md`, frozen; **no amendment made** |

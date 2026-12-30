@@ -180,6 +180,13 @@ Zero NFZ entries, zero geofence breaches, replay bit-identical. See
 [docs/v1.5.1-storm-results.md](docs/v1.5.1-storm-results.md) ·
 protocol: [docs/v1.5.1-ops-protocol.md](docs/v1.5.1-ops-protocol.md).
 
+A larger-sample repeat on fresh held-out seeds 5001–5100 (100 seeds × 2
+profiles, run once, under lock) resolved that power limit: `default` 0/100,
+`tuned` 15/100 dock landings, 15 discordant pairs all favouring `tuned`,
+exact McNemar **p = 0.000061 → supported** under the same pre-registered rule.
+See [docs/v1.5.2-storm-results.md](docs/v1.5.2-storm-results.md) ·
+protocol: [docs/v1.5.2-ops-protocol.md](docs/v1.5.2-ops-protocol.md).
+
 ### Architecture
 
 ```mermaid
@@ -204,6 +211,7 @@ npm run storm:calibrate  # dev-seed sweep that decides G* (protocol §8.1)
 npm run storm:study      # held-out run — ONE-SHOT, lock-guarded (§8.2)
 npm run storm:calibrate:v151  # v1.5.1 calibration (dev seeds 1–5)
 npm run storm:study:v151      # v1.5.1 held-out run — ONE-SHOT (seeds 4001–4020)
+npm run storm:study:v152      # v1.5.2 held-out run — ONE-SHOT (seeds 5001–5100)
 ```
 
 ### Determinism and replay

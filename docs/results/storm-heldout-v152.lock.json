@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "attempt": 1,
+  "date": "2026-12-30",
+  "commit": "261bb878d9a68eeff2e3a35a48a7ca3f024f9d2a",
+  "gustMs": 9,
+  "seeds": [
+    5001,
+    5100
+  ],
+  "csv": "out/storm-heldout-v152.csv",
+  "stats": {
+    "gustMs": 9,
+    "seeds": [
+      5001,
+      5100
+    ],
+    "nSeeds": 100,
+    "defaultDock": 0,
+    "tunedDock": 15,
+    "defaultWilson": {
+      "lo": 0,
+      "hi": 0.03699349876899627
+    },
+    "tunedWilson": {
+      "lo": 0.09305985248417561,
+      "hi": 0.23283559665412182
+    },
+    "discordant": {
+      "b": 15,
+      "c": 0,
+      "both": 0,
+      "neither": 85
+    },
+    "mcnemarExactP": 0.00006103515625,
+    "nfzEntries": 0,
+    "geofenceBreaches": 0,
+    "crashes": 16
+  }
+}

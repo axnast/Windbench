@@ -35,6 +35,12 @@ versions follow semantic versioning.
   `docs/v1.5.1-storm-results.md`.
 - **`npm run storm:calibrate:v151` / `storm:study:v151`** — the v1.5.1
   calibration and one-shot held-out runner (lock-guarded).
+- **v1.5.2 storm study (pre-registered, fresh block 5001–5100, n = 100).**
+  Same question and rules as v1.5.1, sized to resolve its power limit.
+  Held-out: default 0/100, tuned 15/100 dock landings; 15 discordant pairs all
+  favouring tuned; exact McNemar **p = 0.000061 → supported**. 0 NFZ entries,
+  0 geofence breaches, replay bit-identical. Seeds 5001–5100 now spent.
+  Results: `docs/v1.5.2-storm-results.md`; `npm run storm:study:v152`.
 - Dependency and CI maintenance only (no behaviour change).
 
 ## [1.5.0] — 2026-12-14
