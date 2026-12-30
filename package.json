@@ -52,7 +52,8 @@
     "storm:calibrate": "tsx scripts/stormCalibrate.ts",
     "storm:study": "tsx scripts/stormStudy.ts",
     "storm:calibrate:v151": "tsx scripts/stormCalibrateV151.ts",
-    "storm:study:v151": "tsx scripts/stormStudyV151.ts"
+    "storm:study:v151": "tsx scripts/stormStudyV151.ts",
+    "storm:study:v152": "tsx scripts/stormStudyV152.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
