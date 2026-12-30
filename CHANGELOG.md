@@ -9,6 +9,14 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+- **`docs/v1.5-postmortem.md`** — re-analysis of the v1.5 storm null result:
+  the 6° lock-tilt cap is below the ~14.7° steady tilt required at 9 m/s (lock
+  unreachable at any gain); RTH/RTSL climb to the 40 m task altitude so search
+  starts ~35 m above its target; `HIGH_WIND_SPEED` (12 m/s) sits above the
+  calibrated gust (9 m/s); 4/40 runs never terminated. No number in the frozen
+  result changes; seeds 3001–3020 were not re-run.
+- **`npm run ops:diagnose`** — dev-seed (1–20) storm diagnostic: RTH/search
+  altitude, min search error, peak tilt vs the lock cap. Refuses held-out seeds.
 - Dependency and CI maintenance only (no behaviour change).
 
 ## [1.5.0] — 2026-12-14

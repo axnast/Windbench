@@ -62,7 +62,10 @@ against public docs (protocol §10), and no affiliation is claimed.
 
 Seeds 3001–3020 are reserved for the v1.5 held-out storm study. They are
 distinct from 2001–2020, which remain reserved and unused for a possible
-TDOB attempt 2 (below).
+TDOB attempt 2 (below). Seeds 3001–3020 were spent on the v1.5 held-out run
+(2026-12-14) and are never re-run; `docs/v1.5-postmortem.md` explains the null
+result (a 6° lock-tilt cap below the ~14.7° steady tilt at 9 m/s, and RTH/RTSL
+routing to the 40 m task altitude).
 
 **Phase 4 (outreach docs) complete 2026-12-14; merged to `main` (PR #1)
 and live on Pages:** README Ops section (GIFs, headline null-result table,

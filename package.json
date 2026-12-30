@@ -48,6 +48,7 @@
     "tune:robustness": "tsx scripts/robustness.ts",
     "tune:ablation": "tsx scripts/ablation.ts",
     "ops:smoke": "tsx scripts/opsStormSmoke.ts",
+    "ops:diagnose": "tsx scripts/opsStormDiagnose.ts",
     "storm:calibrate": "tsx scripts/stormCalibrate.ts",
     "storm:study": "tsx scripts/stormStudy.ts"
   },

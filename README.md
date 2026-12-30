@@ -169,7 +169,8 @@ achieved a precision-landing lock. The failsafe chain landed safely at the
 safe point in 28/40 runs; 2 crashes (touchdown tilt, one per profile);
 **zero NFZ entries and zero geofence breaches**. Full tables, secondaries
 and limitations: [docs/v1.5-storm-results.md](docs/v1.5-storm-results.md) ·
-frozen protocol: [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md).
+frozen protocol: [docs/v1.5-ops-protocol.md](docs/v1.5-ops-protocol.md) ·
+postmortem (why the result is null): [docs/v1.5-postmortem.md](docs/v1.5-postmortem.md).
 
 ### Architecture
 

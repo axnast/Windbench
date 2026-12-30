@@ -19,6 +19,7 @@ outcome: the M4 gate failed and TDOB was not adopted.
 | Estimation protocol | `docs/estimation-protocol.md`, frozen with post-results Amendment A |
 | v1.5 Ops | **Released as v1.5.0** — Phases 1–4 complete, merged to `main` via PR #1 and live on Pages; voice-in-Chrome human sign-off and outreach send outstanding (maintainer) |
 | v1.5 protocol | `docs/v1.5-ops-protocol.md`, **frozen 2026-12-14** before calibration (one dated amendment: mission budget 180 s) |
+| v1.5 postmortem | `docs/v1.5-postmortem.md` (2026-12-30): the null primary result is explained by two protocol defects — a 6° lock-tilt cap below the ~14.7° steady tilt at 9 m/s, and RTH/RTSL climbing to the 40 m task altitude. Frozen result unchanged; 3001–3020 not re-run. |
 | Seeds 3001–3020 | **Spent** — the v1.5 Ops held-out storm study ran once under lock (null primary result, 0/20 vs 0/20); never rerun |
 | Seeds 2001–2020 | **Reserved and unused**; held for one possible attempt 2 |
 | Seeds 1001–1020 | Frozen, never rerun |
