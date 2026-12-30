@@ -102,7 +102,8 @@ and 26, plus `npm run build` on Node 22. `npm run test:slow` runs in a separate
 Node 22 job (25-minute timeout) on pushes to `main` and manual dispatch only;
 the fast matrix remains the main signal. A separate workflow builds with Vite's
 configurable `VITE_BASE` and publishes the viewer to GitHub Pages on every push
-to `main`.
+to `main` (including a static `404.html` fallback). Dependabot keeps the npm
+and Actions dependencies current weekly.
 
 ## 3D viewer
 
@@ -379,13 +380,17 @@ src/core/control/     PID, attitude, position loops and the cascade
 src/core/disturbance/ seeded wind, noise, battery, payload and scenario boundary
 src/core/simulation/  the one pure step shared by viewer, demos and benchmarks
 src/core/tuning/      protocol, cost, CMA-ES, statistics, benchmark guard
+src/ops/              Ops engine: zones, router, failsafe FSM, dock, gate, audit
 src/viewer/           Three.js viewer, runner, plots and controls
+src/viewer/ops/       Ops page: 3D scene, HUD, voice input
 tests/                Vitest unit and physics tests
 scripts/              CLI shells: demos, simulate, zn, tune, benchmark, reports
 examples/             quad/hex/octo airframe JSON
-docs/results/         frozen evidence and the one-shot held-out record
+docs/results/         frozen evidence and the one-shot held-out records
 docs/                 architecture, tuning, viewer, reproduction and model notes
 index.html            Vite entry point for the viewer
+ops.html, ops/         Vite entry points for the Ops page
+404.html              static not-found page served by GitHub Pages
 vite.config.ts        base path and build configuration
 out/                  generated CSV traces (gitignored)
 dist/                 built static viewer (gitignored)
@@ -396,6 +401,8 @@ dist/                 built static viewer (gitignored)
 - Work on a branch per feature: `git checkout -b feature/<name>`
 - Small commits with Conventional Commit messages (`feat(core): rigid body dynamics`)
 - Open a pull request into `main`; CI runs typecheck and tests
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and [WORKING_RULES.md](WORKING_RULES.md) first
+- Release history: [CHANGELOG.md](CHANGELOG.md) · security: [SECURITY.md](SECURITY.md)
 
 
 ## Version History & Known Limitations

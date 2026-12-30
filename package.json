@@ -21,6 +21,7 @@
     "test:slow": "vitest run --config vitest.slow.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.viewer.json --noEmit",
+    "verify": "npm run typecheck && npm test && npm run build",
     "typecheck:core": "tsc --noEmit",
     "typecheck:viewer": "tsc -p tsconfig.viewer.json --noEmit",
     "dev": "vite",

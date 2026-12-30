@@ -23,6 +23,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run validate:calibration
       - run: npm test
+      - name: Ops smoke (headless storm story)
+        run: npm run ops:smoke
       - name: Build viewer (one Node version)
         if: ${{ matrix.node-version == 22 }}
         run: npm run build

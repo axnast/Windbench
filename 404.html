@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Windbench · page not found</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0d1117;
+        color: #e6edf3;
+        font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 34rem; padding: 2rem; text-align: center; }
+      h1 { font-size: 1.6rem; margin: 0 0 0.5rem; }
+      p { color: #9aa7b4; margin: 0 0 1.5rem; }
+      a {
+        display: inline-block;
+        margin: 0.25rem;
+        padding: 0.5rem 1rem;
+        border: 1px solid #33445a;
+        border-radius: 8px;
+        background: #1a2432;
+        color: #e6edf3;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      a:hover { background: #22303f; }
+      code { color: #9aa7b4; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>404 — no such page</h1>
+      <p>
+        This path does not exist in the built site. GitHub Pages paths are
+        case-sensitive, and the project page lives under a base path — the links
+        below are already correct.
+      </p>
+      <a data-path="" href="#">3D Viewer</a>
+      <a data-path="ops.html" href="#">Ops Sandbox</a>
+      <a href="https://github.com/axnast/windbench">Repository</a>
+    </main>
+    <script type="module">
+      // Resolve against the build's base path so the links work both on
+      // GitHub Pages (/{repo}/) and on a local preview server (/).
+      const base = import.meta.env.BASE_URL;
+      for (const a of document.querySelectorAll("a[data-path]")) {
+        a.href = base + a.dataset.path;
+      }
+    </script>
+  </body>
+</html>
