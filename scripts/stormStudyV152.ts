@@ -44,7 +44,6 @@ const site = defaultSiteAirspace();
 const FIRST = 5001;
 const LAST = 5100;
 const N = LAST - FIRST + 1;
-const profiles: ControllerProfileId[] = ["default", "tuned"];
 
 // Split seeds into contiguous slices, one per worker.
 const slices: Array<[number, number]> = [];
