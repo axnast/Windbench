@@ -14,7 +14,7 @@
   },
   "homepage": "https://axnast.github.io/Windbench/",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12"
   },
   "scripts": {
     "test": "vitest run",
